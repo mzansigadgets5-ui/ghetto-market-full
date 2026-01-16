@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghetto Market - Shopper Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #004E89;
+            --secondary: #FF6B35;
+            --accent: #00A896;
+            --light: #F7F9FC;
+            --dark: #2D3047;
+            --gray: #8D99AE;
+            --shadow: 0 5px 15px rgba(0,0,0,0.1);
+            --border: 1px solid #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            box-shadow: var(--shadow);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            font-size: 28px;
+        }
+
+        .logo .badge {
+            background: var(--secondary);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--primary);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            overflow: hidden;
+            border: 2px solid var(--primary);
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .user-menu {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            width: 250px;
+            display: none;
+            z-index: 1001;
+        }
+
+        .user-menu.active {
+            display: block;
+        }
+
+        .user-menu-item {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .user-menu-item:hover {
+            background: var(--light);
+        }
+
+        .user-menu-item.logout {
+            color: #ff4444;
+            border-top: var(--border);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 15px;
+            background: var(--light);
+            border-radius: 20px;
+            margin-left: 20px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #28a745;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            display: none;
+            z-index: 1001;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        .notification.warning {
+            background: #ff6b35;
+        }
+
+        .notification.success {
+            background: #28a745;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Dashboard Pages */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .dashboard-container {
+            padding: 30px 0;
+        }
+
+        .dashboard-header {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 24px;
+            color: var(--primary);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Orders Grid */
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .order-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+        }
+
+        .order-card.urgent {
+            border-left-color: #ff4444;
+            background: #fff5f5;
+        }
+
+        .order-card.payment-notification {
+            border-left-color: #28a745;
+            background: #f0fff4;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: var(--border);
+        }
+
+        .order-id {
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 18px;
+        }
+
+        .order-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-new { background: #d4edda; color: #155724; }
+        .status-shopping { background: #cce5ff; color: #004085; }
+        .status-priced { background: #fff3cd; color: #856404; }
+        .status-waiting-payment { background: #d1ecf1; color: #0c5460; }
+        .status-collected { background: #e2e3e5; color: #383d41; }
+        .status-delivering { background: #d6d8d9; color: #1b1e21; }
+        .status-delivered { background: #28a745; color: white; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+        .order-details {
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .detail-label {
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+        }
+
+        .item-list {
+            margin: 15px 0;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .item-price-input {
+            width: 80px;
+            padding: 5px;
+            border: var(--border);
+            border-radius: 5px;
+            text-align: right;
+        }
+
+        .order-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .order-actions .btn {
+            flex: 1;
+        }
+
+        /* Payment Notification Badge */
+        .payment-notification-badge {
+            background: #28a745;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            margin-left: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        /* Live Orders Section */
+        .live-orders {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+        }
+
+        .live-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1002;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* File Upload */
+        .file-upload {
+            border: 2px dashed var(--gray);
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px 0;
+        }
+
+        .file-upload:hover {
+            border-color: var(--primary);
+            background: var(--light);
+        }
+
+        .file-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: var(--light);
+            border-radius: 5px;
+        }
+
+        .file-item img {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        /* Earnings Page */
+        .earnings-container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: var(--border);
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .select-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: var(--border);
+            border-radius: 5px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #003a66;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #e55a2b;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: var(--dark);
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .dashboard-header {
+                flex-direction: column;
+                gap: 20px;
+                align-items: stretch;
+            }
+            
+            .orders-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .order-actions {
+                flex-direction: column;
+            }
+            
+            .modal-content {
+                width: 95%;
+                margin: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="container">
+            <a href="shopper.html" class="logo">
+                <i class="fas fa-shopping-basket"></i>
+                Ghetto Market <span class="badge">SHOPPER</span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a class="nav-link" onclick="showPage('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a class="nav-link" onclick="showPage('orders')">
+                    <i class="fas fa-shopping-cart"></i> Active Orders
+                </a>
+                <a class="nav-link" onclick="showPage('earnings')">
+                    <i class="fas fa-money-bill-wave"></i> Earnings
+                </a>
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Online</span>
+                </div>
+            </div>
+            <div class="user-profile" id="userProfile">
+                <div class="user-avatar" id="userAvatar">
+                    <!-- Profile image will be added here -->
+                </div>
+                <div id="userName">Loading...</div>
+                <i class="fas fa-chevron-down"></i>
+                <div class="user-menu" id="userMenu">
+                    <div class="user-menu-item" onclick="showPage('profile')">
+                        <i class="fas fa-user"></i> My Profile
+                    </div>
+                    <div class="user-menu-item" onclick="toggleStatus()">
+                        <i class="fas fa-power-off"></i> <span id="statusToggle">Go Offline</span>
+                    </div>
+                    <div class="user-menu-item logout" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Login Page -->
+    <div class="page active" id="authPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h1>Shopper Login</h1>
+                        <p style="color: var(--gray);">Access your shopper dashboard</p>
+                    </div>
+                </div>
+                
+                <div style="max-width: 500px; margin: 0 auto;">
+                    <div style="background: white; padding: 40px; border-radius: 10px; box-shadow: var(--shadow);">
+                        <form id="loginForm">
+                            <div class="form-group">
+                                <label for="loginEmail">Email</label>
+                                <input type="email" id="loginEmail" class="form-control" placeholder="shopper@ghettomarket.co.za" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="loginPassword">Password</label>
+                                <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-sign-in-alt"></i> Login to Dashboard
+                            </button>
+                            
+                            <div style="text-align: center; margin-top: 20px;">
+                                <p style="color: var(--gray);">Don't have an account? Contact admin to register as a shopper.</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div class="page" id="dashboardPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h1>Welcome, <span id="shopperName">Thabo</span>!</h1>
+                        <p style="color: var(--gray);" id="shopperStatus">Online • Ready for orders</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-success" onclick="loadLiveOrders()">
+                            <i class="fas fa-sync-alt"></i> Refresh Orders
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div class="stat-number" id="statsNew">0</div>
+                        <div class="stat-label">New Orders</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-number" id="statsActive">0</div>
+                        <div class="stat-label">My Active Orders</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-number" id="statsCompleted">0</div>
+                        <div class="stat-label">Completed Today</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-number">R<span id="statsEarnings">0</span></div>
+                        <div class="stat-label">Today's Earnings</div>
+                    </div>
+                </div>
+                
+                <!-- Live Orders -->
+                <div class="live-orders">
+                    <div class="live-header">
+                        <h3><i class="fas fa-bolt"></i> New Orders Available</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span id="liveOrdersCount">0 orders</span>
+                            <button class="btn btn-sm btn-outline" onclick="loadLiveOrders()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="orders-grid" id="liveOrders">
+                        <!-- Live orders will be loaded here -->
+                        <p style="text-align: center; color: var(--gray); padding: 40px; grid-column: 1 / -1;">
+                            Loading new orders...
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- My Active Orders -->
+                <div class="live-orders" style="margin-top: 30px;">
+                    <div class="live-header">
+                        <h3><i class="fas fa-sync-alt"></i> My Active Orders</h3>
+                        <span id="myOrdersCount">0 orders</span>
+                    </div>
+                    
+                    <div class="orders-grid" id="myActiveOrders">
+                        <!-- My active orders will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Page -->
+    <div class="page" id="ordersPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>All Orders</h1>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="orderFilter" class="select-control" style="width: 150px;" onchange="loadAllOrders()">
+                            <option value="all">All Orders</option>
+                            <option value="new">New Orders</option>
+                            <option value="my">My Orders</option>
+                            <option value="urgent">Urgent</option>
+                            <option value="pending">Pending Payment</option>
+                        </select>
+                        <button class="btn btn-success" onclick="loadAllOrders()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="orders-grid" id="allOrders">
+                    <!-- All orders will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Earnings Page -->
+    <div class="page" id="earningsPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>My Earnings</h1>
+                    <select id="earningPeriod" class="select-control" style="width: 150px;" onchange="loadEarnings()">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="all">All Time</option>
+                    </select>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card" style="background: linear-gradient(135deg, var(--primary), #0056b3); color: white;">
+                        <div class="stat-number">R<span id="totalEarnings">0</span></div>
+                        <div class="stat-label">Total Earnings</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #28a745, #20c997); color: white;">
+                        <div class="stat-number"><span id="completedOrders">0</span></div>
+                        <div class="stat-label">Orders Completed</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #ffc107, #fd7e14); color: white;">
+                        <div class="stat-number">R<span id="avgEarning">0</span></div>
+                        <div class="stat-label">Avg per Order</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #6f42c1, #e83e8c); color: white;">
+                        <div class="stat-number" id="pendingPayout">Friday</div>
+                        <div class="stat-label">Next Payout</div>
+                    </div>
+                </div>
+                
+                <div class="earnings-container">
+                    <h3>Recent Earnings</h3>
+                    <div style="overflow-x: auto; margin-top: 20px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: var(--light);">
+                                    <th style="padding: 15px; text-align: left;">Order ID</th>
+                                    <th style="padding: 15px; text-align: left;">Date</th>
+                                    <th style="padding: 15px; text-align: left;">Student</th>
+                                    <th style="padding: 15px; text-align: left;">Base</th>
+                                    <th style="padding: 15px; text-align: left;">Urgent</th>
+                                    <th style="padding: 15px; text-align: left;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="earningsTable">
+                                <!-- Earnings data will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Page -->
+    <div class="page" id="profilePage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>My Profile</h1>
+                </div>
+                
+                <div class="live-orders">
+                    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px;">
+                        <div class="user-avatar" style="width: 80px; height: 80px; cursor: pointer;" 
+                             onclick="document.getElementById('profilePictureInput').click()" id="profileAvatar">
+                            <!-- Profile image -->
+                        </div>
+                        <input type="file" id="profilePictureInput" accept="image/*" style="display: none;" onchange="updateProfilePicture(event)">
+                        <div>
+                            <h2 id="profileName">Loading...</h2>
+                            <p style="color: var(--gray);" id="profileEmail">Loading...</p>
+                        </div>
+                    </div>
+                    
+                    <form id="profileForm">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="form-group">
+                                <label for="profileFullName">Full Name</label>
+                                <input type="text" id="profileFullName" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="profilePhone">Phone Number</label>
+                                <input type="tel" id="profilePhone" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                            <div class="form-group">
+                                <label for="profileStore">Preferred Store</label>
+                                <select id="profileStore" class="select-control" required>
+                                    <option value="Shoprite">Shoprite</option>
+                                    <option value="Boxer">Boxer</option>
+                                    <option value="Roots">Roots</option>
+                                    <option value="any">Any Store</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="profileVehicle">Transport Type</label>
+                                <select id="profileVehicle" class="select-control" required>
+                                    <option value="car">Car</option>
+                                    <option value="bike">Motor Bike</option>
+                                    <option value="bicycle">Bicycle</option>
+                                    <option value="walking">Walking</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 30px;">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pricing Modal -->
+    <div class="modal" id="pricingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Prices & Receipt</h3>
+                <button onclick="closeModal()" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent">
+                    <!-- Modal content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitPricing()">Submit Prices</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Confirmation Modal -->
+    <div class="modal" id="paymentConfirmationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-money-check-alt"></i> Student Payment Notification</h3>
+                <button onclick="closePaymentConfirmationModal()" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="paymentConfirmationContent">
+                    <!-- Payment confirmation content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closePaymentConfirmationModal()">Cancel</button>
+                <button class="btn btn-success" onclick="confirmPaymentReceived()">Confirm Payment & Ready for Driver</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <span id="notificationText">New order received!</span>
+    </div>
+
+    <script>
+        // Shopper data
+        let currentShopper = null;
+        let currentOrder = null;
+        let isOnline = true;
+        let autoRefreshInterval = null;
+        let paymentNotifications = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved shopper from localStorage
+            const savedShopper = localStorage.getItem('ghettoMarketShopper');
+            if (savedShopper) {
+                currentShopper = JSON.parse(savedShopper);
+                showPage('dashboard');
+                updateShopperProfile();
+                startAutoRefresh();
+            } else {
+                showPage('auth');
+            }
+            
+            // Setup form submissions
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('profileForm').addEventListener('submit', handleProfileUpdate);
+            
+            // Setup user menu toggle
+            document.getElementById('userProfile').addEventListener('click', toggleUserMenu);
+            
+            // Load initial data
+            loadDashboardStats();
+            loadLiveOrders();
+            loadMyActiveOrders();
+            
+            // Initialize payment notifications
+            paymentNotifications = JSON.parse(localStorage.getItem('shopperPaymentNotifications') || '{}');
+        });
+
+        // Navigation functions
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId + 'Page').classList.add('active');
+            
+            // Update nav links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            document.querySelector(`.nav-link[onclick*="${pageId}"]`)?.classList.add('active');
+            
+            // Load data for specific pages
+            if (pageId === 'dashboard') {
+                loadDashboardStats();
+                loadLiveOrders();
+                loadMyActiveOrders();
+            } else if (pageId === 'orders') {
+                loadAllOrders();
+            } else if (pageId === 'earnings') {
+                loadEarnings();
+            }
+        }
+
+        function toggleUserMenu(e) {
+            e.stopPropagation();
+            document.getElementById('userMenu').classList.toggle('active');
+        }
+
+        // Close user menu when clicking outside
+        document.addEventListener('click', function() {
+            document.getElementById('userMenu').classList.remove('active');
+        });
+
+        // Auth functions
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // Check if shopper exists in registered shoppers
+            const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+            const existingShopper = shoppers.find(s => s.email === email && s.password === password);
+            
+            if (existingShopper) {
+                currentShopper = existingShopper;
+                currentShopper.status = 'online';
+                
+                // Update in shoppers list
+                const shopperIndex = shoppers.findIndex(s => s.id === currentShopper.id);
+                if (shopperIndex !== -1) {
+                    shoppers[shopperIndex].status = 'online';
+                    localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+                }
+                
+                localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+                showPage('dashboard');
+                showNotification('Login successful! Welcome shopper.', 'success');
+                startAutoRefresh();
+                updateShopperProfile();
+            } else {
+                // Demo login
+                if (email && password) {
+                    currentShopper = {
+                        id: 'SH' + Date.now().toString().slice(-6),
+                        name: 'Demo Shopper',
+                        email: email,
+                        phone: '063 593 1495',
+                        store: 'Shoprite',
+                        vehicle: 'bike',
+                        status: 'online',
+                        password: password,
+                        earnings: 0,
+                        completedOrders: 0,
+                        rating: 5.0,
+                        joined: new Date().toISOString().split('T')[0]
+                    };
+                    
+                    // Add to shoppers list
+                    const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+                    shoppers.push(currentShopper);
+                    localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+                    
+                    localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+                    showPage('dashboard');
+                    showNotification('Demo login successful! Welcome shopper.', 'success');
+                    startAutoRefresh();
+                    updateShopperProfile();
+                } else {
+                    showNotification('Please enter valid credentials', 'warning');
+                }
+            }
+        }
+
+        function logout() {
+            if (currentShopper) {
+                currentShopper.status = 'offline';
+                localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+                
+                // Update in shoppers list
+                const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+                const shopperIndex = shoppers.findIndex(s => s.id === currentShopper.id);
+                if (shopperIndex !== -1) {
+                    shoppers[shopperIndex].status = 'offline';
+                    localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+                }
+            }
+            
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            currentShopper = null;
+            localStorage.removeItem('ghettoMarketShopper');
+            showPage('auth');
+            showNotification('Logged out successfully.', 'success');
+        }
+
+        function toggleStatus() {
+            if (!currentShopper) return;
+            
+            isOnline = !isOnline;
+            currentShopper.status = isOnline ? 'online' : 'offline';
+            localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+            
+            // Update in shoppers list
+            const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+            const shopperIndex = shoppers.findIndex(s => s.id === currentShopper.id);
+            if (shopperIndex !== -1) {
+                shoppers[shopperIndex].status = isOnline ? 'online' : 'offline';
+                localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+            }
+            
+            document.getElementById('statusDot').style.background = isOnline ? '#28a745' : '#dc3545';
+            document.getElementById('statusText').textContent = isOnline ? 'Online' : 'Offline';
+            document.getElementById('statusToggle').textContent = isOnline ? 'Go Offline' : 'Go Online';
+            document.getElementById('shopperStatus').textContent = isOnline ? 'Online • Ready for orders' : 'Offline • Not available';
+            
+            if (isOnline) {
+                showNotification('You are now online and can receive orders', 'success');
+                startAutoRefresh();
+            } else {
+                showNotification('You are now offline', 'warning');
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                }
+            }
+        }
+
+        // Shopper profile functions
+        function updateShopperProfile() {
+            if (currentShopper) {
+                // Update header
+                document.getElementById('userName').textContent = currentShopper.name;
+                document.getElementById('shopperName').textContent = currentShopper.name.split(' ')[0];
+                
+                // Update status
+                isOnline = currentShopper.status === 'online';
+                document.getElementById('statusDot').style.background = isOnline ? '#28a745' : '#dc3545';
+                document.getElementById('statusText').textContent = isOnline ? 'Online' : 'Offline';
+                document.getElementById('statusToggle').textContent = isOnline ? 'Go Offline' : 'Go Online';
+                document.getElementById('shopperStatus').textContent = isOnline ? 'Online • Ready for orders' : 'Offline • Not available';
+                
+                // Update avatar
+                const avatar = document.getElementById('userAvatar');
+                const profileAvatar = document.getElementById('profileAvatar');
+                
+                if (currentShopper.profilePicture) {
+                    avatar.innerHTML = `<img src="${currentShopper.profilePicture}" alt="${currentShopper.name}">`;
+                    profileAvatar.innerHTML = `<img src="${currentShopper.profilePicture}" alt="${currentShopper.name}">`;
+                } else {
+                    const initials = currentShopper.name.split(' ').map(n => n[0]).join('');
+                    avatar.textContent = initials;
+                    profileAvatar.textContent = initials;
+                }
+                
+                // Update profile page
+                document.getElementById('profileName').textContent = currentShopper.name;
+                document.getElementById('profileEmail').textContent = currentShopper.email;
+                document.getElementById('profileFullName').value = currentShopper.name;
+                document.getElementById('profilePhone').value = currentShopper.phone;
+                document.getElementById('profileStore').value = currentShopper.store;
+                document.getElementById('profileVehicle').value = currentShopper.vehicle;
+            }
+        }
+
+        function updateProfilePicture(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentShopper.profilePicture = e.target.result;
+                    localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+                    updateShopperProfile();
+                    showNotification('Profile picture updated', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleProfileUpdate(e) {
+            e.preventDefault();
+            
+            currentShopper.name = document.getElementById('profileFullName').value;
+            currentShopper.phone = document.getElementById('profilePhone').value;
+            currentShopper.store = document.getElementById('profileStore').value;
+            currentShopper.vehicle = document.getElementById('profileVehicle').value;
+            
+            localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+            
+            // Update in shoppers list
+            const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+            const shopperIndex = shoppers.findIndex(s => s.id === currentShopper.id);
+            if (shopperIndex !== -1) {
+                shoppers[shopperIndex] = { ...shoppers[shopperIndex], ...currentShopper };
+                localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+            }
+            
+            updateShopperProfile();
+            showNotification('Profile updated successfully', 'success');
+        }
+
+        // Dashboard functions
+        function loadDashboardStats() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const currentShopperId = currentShopper?.id;
+            
+            // Calculate stats
+            const newOrders = orders.filter(o => o.orderStatus === 'new').length;
+            const myActiveOrders = orders.filter(o => o.assignedShopper === currentShopperId && 
+                ['shopping', 'priced', 'waiting-payment'].includes(o.orderStatus)).length;
+            
+            const today = new Date().toDateString();
+            const completedToday = orders.filter(o => o.assignedShopper === currentShopperId && 
+                o.orderStatus === 'collected' && 
+                new Date(o.updatedAt).toDateString() === today).length;
+            
+            // Calculate today's earnings (R10 base + R5 urgent bonus)
+            let todayEarnings = 0;
+            orders.forEach(o => {
+                if (o.assignedShopper === currentShopperId && o.orderStatus === 'collected' && 
+                    new Date(o.updatedAt).toDateString() === today) {
+                    todayEarnings += 10;
+                    if (o.urgent) todayEarnings += 5;
+                }
+            });
+            
+            // Update UI
+            document.getElementById('statsNew').textContent = newOrders;
+            document.getElementById('statsActive').textContent = myActiveOrders;
+            document.getElementById('statsCompleted').textContent = completedToday;
+            document.getElementById('statsEarnings').textContent = todayEarnings.toFixed(2);
+            
+            // Check for new payment notifications
+            checkPaymentNotifications();
+        }
+
+        // Check for payment notifications from students
+        function checkPaymentNotifications() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const currentShopperId = currentShopper?.id;
+            
+            // Find orders where student has notified payment but shopper hasn't confirmed
+            const pendingPaymentOrders = orders.filter(order => 
+                order.assignedShopper === currentShopperId &&
+                order.paymentSentNotification &&
+                !order.paymentConfirmedByShopper &&
+                (order.orderStatus === 'priced' || order.orderStatus === 'waiting-payment')
+            );
+            
+            // Show notification for new payments
+            pendingPaymentOrders.forEach(order => {
+                if (!paymentNotifications[order.id]) {
+                    // First time seeing this notification
+                    paymentNotifications[order.id] = true;
+                    localStorage.setItem('shopperPaymentNotifications', JSON.stringify(paymentNotifications));
+                    
+                    // Show notification
+                    showPaymentNotification(order.id, order.studentName, order.totalPrice);
+                    
+                    // Play sound
+                    playPaymentNotificationSound();
+                }
+            });
+        }
+
+        function playPaymentNotificationSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator1 = audioContext.createOscillator();
+                const oscillator2 = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator1.connect(gainNode);
+                oscillator2.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator1.frequency.value = 1000;
+                oscillator2.frequency.value = 1200;
+                oscillator1.type = 'sine';
+                oscillator2.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                
+                oscillator1.start(audioContext.currentTime);
+                oscillator2.start(audioContext.currentTime);
+                oscillator1.stop(audioContext.currentTime + 1);
+                oscillator2.stop(audioContext.currentTime + 1);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        function showPaymentNotification(orderId, studentName, amount) {
+            const notification = document.getElementById('notification');
+            notification.className = 'notification success';
+            notification.innerHTML = `
+                <div>
+                    <strong><i class="fas fa-money-check-alt"></i> Payment Received!</strong>
+                    <p style="margin-top: 5px; font-size: 14px;">
+                        ${studentName} has made payment for order ${orderId}<br>
+                        Amount: R${amount.toFixed(2)}
+                    </p>
+                    <button class="btn btn-sm btn-success" style="margin-top: 10px; width: 100%;" onclick="handlePaymentNotification('${orderId}')">
+                        <i class="fas fa-check-circle"></i> Confirm & Ready for Driver
+                    </button>
+                </div>
+            `;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 10000);
+        }
+
+        function handlePaymentNotification(orderId) {
+            // Open payment confirmation modal
+            openPaymentConfirmationModal(orderId);
+            
+            // Hide notification
+            document.getElementById('notification').style.display = 'none';
+        }
+
+        function loadLiveOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const liveOrdersContainer = document.getElementById('liveOrders');
+            
+            // Filter new orders (not assigned to anyone)
+            const liveOrders = orders.filter(o => o.orderStatus === 'new');
+            
+            document.getElementById('liveOrdersCount').textContent = `${liveOrders.length} new order${liveOrders.length !== 1 ? 's' : ''}`;
+            
+            if (liveOrders.length === 0) {
+                liveOrdersContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px; grid-column: 1 / -1;">No new orders at the moment. Check back soon!</p>';
+                return;
+            }
+            
+            liveOrdersContainer.innerHTML = '';
+            liveOrders.forEach(order => {
+                const orderCard = createOrderCard(order);
+                liveOrdersContainer.appendChild(orderCard);
+            });
+        }
+
+        function loadMyActiveOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const myOrdersContainer = document.getElementById('myActiveOrders');
+            const currentShopperId = currentShopper?.id;
+            
+            // Filter my active orders (only shopping, priced, waiting-payment)
+            const myOrders = orders.filter(o => o.assignedShopper === currentShopperId && 
+                ['shopping', 'priced', 'waiting-payment'].includes(o.orderStatus));
+            
+            document.getElementById('myOrdersCount').textContent = `${myOrders.length} active order${myOrders.length !== 1 ? 's' : ''}`;
+            
+            if (myOrders.length === 0) {
+                myOrdersContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px;">You have no active orders</p>';
+                return;
+            }
+            
+            myOrdersContainer.innerHTML = '';
+            myOrders.forEach(order => {
+                const orderCard = createOrderCard(order);
+                myOrdersContainer.appendChild(orderCard);
+            });
+        }
+
+        function loadAllOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const filter = document.getElementById('orderFilter').value;
+            const allOrdersContainer = document.getElementById('allOrders');
+            
+            let filteredOrders = orders;
+            if (filter === 'new') {
+                filteredOrders = orders.filter(o => o.orderStatus === 'new');
+            } else if (filter === 'my') {
+                filteredOrders = orders.filter(o => o.assignedShopper === currentShopper?.id);
+            } else if (filter === 'urgent') {
+                filteredOrders = orders.filter(o => o.urgent);
+            } else if (filter === 'pending') {
+                filteredOrders = orders.filter(o => o.paymentStatus === 'pending');
+            }
+            
+            if (filteredOrders.length === 0) {
+                allOrdersContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px;">No orders found</p>';
+                return;
+            }
+            
+            allOrdersContainer.innerHTML = '';
+            filteredOrders.forEach(order => {
+                const orderCard = createOrderCard(order);
+                allOrdersContainer.appendChild(orderCard);
+            });
+        }
+
+        function createOrderCard(order) {
+            const card = document.createElement('div');
+            
+            // Add special class for payment notifications
+            const hasPaymentNotification = order.paymentSentNotification && !order.paymentConfirmedByShopper;
+            card.className = `order-card ${order.urgent ? 'urgent' : ''} ${hasPaymentNotification ? 'payment-notification' : ''}`;
+            
+            // Status badge
+            let statusBadge = '';
+            let statusClass = '';
+            switch(order.orderStatus) {
+                case 'new':
+                    statusBadge = 'NEW';
+                    statusClass = 'status-new';
+                    break;
+                case 'shopping':
+                    statusBadge = 'SHOPPING';
+                    statusClass = 'status-shopping';
+                    break;
+                case 'priced':
+                    statusBadge = 'PRICED';
+                    statusClass = 'status-priced';
+                    break;
+                case 'waiting-payment':
+                    statusBadge = 'WAITING PAYMENT';
+                    statusClass = 'status-waiting-payment';
+                    break;
+                case 'collected':
+                    statusBadge = 'READY FOR DRIVER';
+                    statusClass = 'status-collected';
+                    break;
+                case 'delivering':
+                    statusBadge = 'DRIVER ON THE WAY';
+                    statusClass = 'status-delivering';
+                    break;
+                case 'delivered':
+                    statusBadge = 'DELIVERED';
+                    statusClass = 'status-delivered';
+                    break;
+                case 'cancelled':
+                    statusBadge = 'CANCELLED';
+                    statusClass = 'status-cancelled';
+                    break;
+            }
+            
+            // Items summary
+            const itemsCount = order.items.reduce((total, item) => total + (item.quantity || 1), 0);
+            
+            card.innerHTML = `
+                <div class="order-header">
+                    <div class="order-id">${order.id} ${order.urgent ? '<i class="fas fa-bolt" style="color: orange;"></i>' : ''}</div>
+                    <span class="order-status ${statusClass}">${statusBadge} 
+                    ${order.paymentSentNotification && !order.paymentConfirmedByShopper ? '<span class="payment-notification-badge"><i class="fas fa-bell"></i> PAYMENT</span>' : ''}
+                    </span>
+                </div>
+                <div class="order-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Student:</span>
+                        <span class="detail-value">${order.studentName}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Student No:</span>
+                        <span class="detail-value">${order.studentNumber}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Store:</span>
+                        <span class="detail-value">${order.store}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Items:</span>
+                        <span class="detail-value">${itemsCount} item${itemsCount !== 1 ? 's' : ''}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Delivery:</span>
+                        <span class="detail-value">R${order.total.toFixed(2)} ${order.urgent ? '(Urgent)' : ''}</span>
+                    </div>
+                    ${order.totalPrice > 0 ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Total Price:</span>
+                        <span class="detail-value">R${order.totalPrice.toFixed(2)}</span>
+                    </div>
+                    ` : ''}
+                    ${order.assignedShopper ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Shopper:</span>
+                        <span class="detail-value">${getShopperName(order.assignedShopper)}</span>
+                    </div>
+                    ` : ''}
+                    ${order.driverAssigned ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Driver:</span>
+                        <span class="detail-value">${getDriverName(order.driverAssigned)}</span>
+                    </div>
+                    ` : ''}
+                </div>
+                <div class="order-actions">
+                    ${getOrderActions(order)}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function getShopperName(shopperId) {
+            const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+            const shopper = shoppers.find(s => s.id === shopperId);
+            return shopper ? shopper.name : shopperId;
+        }
+
+        function getDriverName(driverId) {
+            const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+            const driver = drivers.find(d => d.id === driverId);
+            return driver ? driver.name : driverId;
+        }
+
+        function getOrderActions(order) {
+            const currentShopperId = currentShopper?.id;
+            const isMyOrder = order.assignedShopper === currentShopperId;
+            
+            let actions = '';
+            
+            if (order.orderStatus === 'new') {
+                actions = `
+                    <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                        <i class="fas fa-eye"></i> View Details
+                    </button>
+                    ${isOnline ? `
+                    <button class="btn btn-success" onclick="acceptOrder('${order.id}')">
+                        <i class="fas fa-check"></i> Accept Order
+                    </button>
+                    ` : ''}
+                `;
+            } else if (isMyOrder) {
+                switch(order.orderStatus) {
+                    case 'shopping':
+                        actions = `
+                            <button class="btn btn-warning" onclick="openPricingModal('${order.id}')">
+                                <i class="fas fa-calculator"></i> Add Prices
+                            </button>
+                            <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                        `;
+                        break;
+                    case 'priced':
+                        if (order.paymentSentNotification && !order.paymentConfirmedByShopper) {
+                            actions = `
+                                <button class="btn btn-success" onclick="openPaymentConfirmationModal('${order.id}')">
+                                    <i class="fas fa-money-check-alt"></i> Confirm Payment
+                                </button>
+                                <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            `;
+                        } else {
+                            actions = `
+                                <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            `;
+                        }
+                        break;
+                    case 'waiting-payment':
+                        if (order.paymentSentNotification && !order.paymentConfirmedByShopper) {
+                            actions = `
+                                <button class="btn btn-success" onclick="openPaymentConfirmationModal('${order.id}')">
+                                    <i class="fas fa-money-check-alt"></i> Confirm Payment
+                                </button>
+                                <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            `;
+                        } else {
+                            actions = `
+                                <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            `;
+                        }
+                        break;
+                    default:
+                        // For collected, delivering, delivered - shopper can only view
+                        actions = `
+                            <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                                <i class="fas fa-eye"></i> View Details
+                            </button>
+                        `;
+                }
+            } else {
+                actions = `
+                    <button class="btn btn-outline" onclick="viewOrderDetails('${order.id}')">
+                        <i class="fas fa-eye"></i> View Details
+                    </button>
+                `;
+            }
+            
+            return actions;
+        }
+
+        function viewOrderDetails(orderId) {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const order = orders.find(o => o.id === orderId);
+            
+            if (order) {
+                let itemsDetails = '';
+                order.items.forEach((item, index) => {
+                    itemsDetails += `
+                        <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                            <strong>${item.name}</strong>
+                            ${item.description ? `<div>${item.description}</div>` : ''}
+                            ${item.price > 0 ? `<div>Price: R${item.price.toFixed(2)} each</div>` : ''}
+                            <div>Quantity: ${item.quantity || 1}</div>
+                        </div>
+                    `;
+                });
+                
+                alert(`Order Details:\n\nOrder ID: ${order.id}\nStudent: ${order.studentName}\nPhone: ${order.studentPhone}\nEmail: ${order.studentEmail}\nStore: ${order.store}\nItems: ${order.items.length}\nUrgent: ${order.urgent ? 'Yes (+R35)' : 'No'}\nPayment: ${order.paymentMethod.toUpperCase()}\nStatus: ${order.orderStatus}\nDelivery Fee: R${order.total.toFixed(2)}\nTotal Price: ${order.totalPrice > 0 ? 'R' + order.totalPrice.toFixed(2) : 'Not priced yet'}`);
+            }
+        }
+
+        function acceptOrder(orderId) {
+            if (!currentShopper || !isOnline) {
+                showNotification('Please go online first to accept orders', 'warning');
+                return;
+            }
+            
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const orderIndex = orders.findIndex(o => o.id === orderId);
+            
+            if (orderIndex !== -1) {
+                orders[orderIndex].assignedShopper = currentShopper.id;
+                orders[orderIndex].orderStatus = 'shopping';
+                orders[orderIndex].updatedAt = new Date().toISOString();
+                
+                // Update shopper's current order
+                currentShopper.currentOrder = orderId;
+                localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+                
+                // Update in shoppers list
+                const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+                const shopperIndex = shoppers.findIndex(s => s.id === currentShopper.id);
+                if (shopperIndex !== -1) {
+                    shoppers[shopperIndex].currentOrder = orderId;
+                    localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+                }
+                
+                localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+                
+                showNotification(`✅ Order ${orderId} accepted! Start shopping at ${orders[orderIndex].store}.`, 'success');
+                loadDashboardStats();
+                loadLiveOrders();
+                loadMyActiveOrders();
+                loadAllOrders();
+            }
+        }
+
+        function openPricingModal(orderId) {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const order = orders.find(o => o.id === orderId);
+            
+            if (order) {
+                currentOrder = order;
+                
+                let itemsHTML = '';
+                order.items.forEach((item, index) => {
+                    itemsHTML += `
+                        <div style="margin-bottom: 15px; padding: 15px; border: var(--border); border-radius: 5px;">
+                            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+                                ${item.picture ? `<img src="${item.picture}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 5px;">` : ''}
+                                <div style="flex: 1;">
+                                    <strong>${item.name}</strong>
+                                    ${item.description ? `<div style="font-size: 12px; color: var(--gray);">${item.description}</div>` : ''}
+                                    <div style="font-size: 12px; color: var(--gray);">Qty: ${item.quantity || 1}</div>
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span>Price (R):</span>
+                                <input type="number" id="itemPrice${index}" class="item-price-input" value="${item.price || ''}" step="0.01" min="0" placeholder="0.00" style="flex: 1;">
+                                <span>each</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('modalTitle').textContent = `Add Prices for ${order.id}`;
+                document.getElementById('modalContent').innerHTML = `
+                    <div style="margin-bottom: 20px;">
+                        <p><strong>Student:</strong> ${order.studentName}</p>
+                        <p><strong>Store:</strong> ${order.store}</p>
+                        <p><strong>Items:</strong> ${order.items.length} item${order.items.length !== 1 ? 's' : ''}</p>
+                    </div>
+                    
+                    <h4 style="margin-bottom: 15px;">Item Prices</h4>
+                    <div id="pricingItems">
+                        ${itemsHTML}
+                    </div>
+                    
+                    <div style="margin: 20px 0; padding: 15px; background: var(--light); border-radius: 10px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Items Subtotal:</span>
+                            <span id="itemsSubtotal">R0.00</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Delivery Fee:</span>
+                            <span>R${order.total.toFixed(2)}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 18px;">
+                            <span>Total for Student:</span>
+                            <span id="finalTotal">R${order.total.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="receiptUpload">Upload Receipt Picture (Optional)</label>
+                        <div class="file-upload" onclick="document.getElementById('receiptUpload').click()">
+                            <i class="fas fa-receipt fa-2x" style="color: var(--gray); margin-bottom: 10px;"></i>
+                            <p>Click to upload store receipt</p>
+                        </div>
+                        <input type="file" id="receiptUpload" accept="image/*" style="display: none;" onchange="previewReceipt(event)">
+                        <div id="receiptPreview" class="file-preview"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="shopperNotes">Notes for Student (Optional)</label>
+                        <textarea id="shopperNotes" class="form-control" rows="3" placeholder="e.g., Brand replaced, out of stock items...">${order.shopperNotes || ''}</textarea>
+                    </div>
+                `;
+                
+                // Add event listeners to price inputs
+                setTimeout(() => {
+                    order.items.forEach((item, index) => {
+                        const input = document.getElementById(`itemPrice${index}`);
+                        if (input) {
+                            input.addEventListener('input', calculateTotal);
+                            if (item.price > 0) {
+                                input.value = item.price.toFixed(2);
+                            }
+                        }
+                    });
+                    calculateTotal();
+                }, 100);
+                
+                document.getElementById('pricingModal').classList.add('active');
+            }
+        }
+
+        function previewReceipt(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('receiptPreview').innerHTML = `
+                        <div class="file-item">
+                            <img src="${e.target.result}" alt="Receipt">
+                            <span>${file.name}</span>
+                        </div>
+                    `;
+                    currentOrder.receipt = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function calculateTotal() {
+            let subtotal = 0;
+            if (currentOrder) {
+                currentOrder.items.forEach((item, index) => {
+                    const priceInput = document.getElementById(`itemPrice${index}`);
+                    if (priceInput) {
+                        const price = parseFloat(priceInput.value) || 0;
+                        subtotal += price * (item.quantity || 1);
+                    }
+                });
+                
+                const subtotalElement = document.getElementById('itemsSubtotal');
+                const finalTotalElement = document.getElementById('finalTotal');
+                
+                if (subtotalElement) {
+                    subtotalElement.textContent = `R${subtotal.toFixed(2)}`;
+                }
+                
+                if (finalTotalElement) {
+                    const finalTotal = subtotal + (currentOrder.total || 0);
+                    finalTotalElement.textContent = `R${finalTotal.toFixed(2)}`;
+                }
+            }
+        }
+
+        function submitPricing() {
+            if (!currentOrder) {
+                showNotification('No order selected', 'warning');
+                return;
+            }
+            
+            // Get all price inputs and validate
+            let allValid = true;
+            const prices = [];
+            
+            currentOrder.items.forEach((item, index) => {
+                const priceInput = document.getElementById(`itemPrice${index}`);
+                if (priceInput) {
+                    const price = parseFloat(priceInput.value);
+                    if (isNaN(price) || price < 0) {
+                        allValid = false;
+                        priceInput.style.borderColor = '#ff4444';
+                        showNotification(`Please enter a valid price for "${item.name}"`, 'warning');
+                    } else {
+                        prices.push(price);
+                        priceInput.style.borderColor = '';
+                    }
+                } else {
+                    allValid = false;
+                }
+            });
+            
+            if (!allValid) {
+                showNotification('Please enter valid prices for all items', 'warning');
+                return;
+            }
+            
+            // Update item prices in currentOrder
+            let subtotal = 0;
+            currentOrder.items.forEach((item, index) => {
+                const price = prices[index] || 0;
+                item.price = price;
+                subtotal += price * (item.quantity || 1);
+            });
+            
+            const finalTotal = subtotal + currentOrder.total;
+            currentOrder.totalPrice = finalTotal;
+            currentOrder.orderStatus = 'priced';
+            currentOrder.updatedAt = new Date().toISOString();
+            
+            // Get notes
+            const notes = document.getElementById('shopperNotes').value;
+            if (notes) {
+                currentOrder.shopperNotes = notes;
+            }
+            
+            // Update order in localStorage
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const orderIndex = orders.findIndex(o => o.id === currentOrder.id);
+            
+            if (orderIndex !== -1) {
+                orders[orderIndex] = currentOrder;
+                localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+                
+                showNotification(`✅ Prices submitted! Student can now make payment of R${finalTotal.toFixed(2)}.`, 'success');
+                closeModal();
+                
+                // Refresh all order displays
+                loadDashboardStats();
+                loadLiveOrders();
+                loadMyActiveOrders();
+                loadAllOrders();
+            }
+        }
+
+        function openPaymentConfirmationModal(orderId) {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const order = orders.find(o => o.id === orderId);
+            
+            if (order) {
+                currentOrder = order;
+                
+                document.getElementById('paymentConfirmationContent').innerHTML = `
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 48px; color: #28a745; margin-bottom: 10px;">
+                            <i class="fas fa-money-check-alt"></i>
+                        </div>
+                        <h3 style="margin-bottom: 10px;">Payment Received</h3>
+                        <p>Student <strong>${order.studentName}</strong> has confirmed payment for order <strong>${order.id}</strong></p>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span><strong>Amount Paid:</strong></span>
+                            <span><strong>R${order.totalPrice.toFixed(2)}</strong></span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span><strong>Payment Method:</strong></span>
+                            <span>${order.paymentMethod.toUpperCase()}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span><strong>Reference:</strong></span>
+                            <span><strong>${order.paymentReference}</strong></span>
+                        </div>
+                    </div>
+                    
+                    <div style="background: #e7f3ff; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                        <h4><i class="fas fa-info-circle"></i> Next Steps</h4>
+                        <ul style="margin-left: 20px;">
+                            <li>Verify payment in your bank/PayShap account</li>
+                            <li>Order will be marked as READY FOR DRIVER</li>
+                            <li>Driver will pick up and deliver to student</li>
+                            <li>You will earn R${order.urgent ? '15.00' : '10.00'} for this order</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="paymentVerificationNotes">Payment Verification Notes (Optional)</label>
+                        <textarea id="paymentVerificationNotes" class="form-control" rows="2" placeholder="e.g., Verified at 14:30, reference matches..."></textarea>
+                    </div>
+                `;
+                
+                document.getElementById('paymentConfirmationModal').classList.add('active');
+            }
+        }
+
+        function closePaymentConfirmationModal() {
+            document.getElementById('paymentConfirmationModal').classList.remove('active');
+            currentOrder = null;
+        }
+
+        function confirmPaymentReceived() {
+            if (!currentOrder) return;
+            
+            // Update order status to "collected" (ready for driver)
+            currentOrder.orderStatus = 'collected';
+            currentOrder.paymentStatus = 'paid';
+            currentOrder.paymentConfirmedByShopper = true;
+            currentOrder.paymentConfirmedAt = new Date().toISOString();
+            currentOrder.updatedAt = new Date().toISOString();
+            
+            // Get verification notes
+            const notes = document.getElementById('paymentVerificationNotes').value;
+            if (notes) {
+                currentOrder.paymentVerificationNotes = notes;
+            }
+            
+            // Update order in localStorage
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const orderIndex = orders.findIndex(o => o.id === currentOrder.id);
+            
+            if (orderIndex !== -1) {
+                orders[orderIndex] = currentOrder;
+                localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+                
+                // Remove from notifications
+                delete paymentNotifications[currentOrder.id];
+                localStorage.setItem('shopperPaymentNotifications', JSON.stringify(paymentNotifications));
+                
+                // Update shopper earnings
+                const shopperEarnings = currentOrder.urgent ? 15 : 10; // R10 base + R5 urgent bonus
+                if (currentShopper) {
+                    currentShopper.earnings = (currentShopper.earnings || 0) + shopperEarnings;
+                    currentShopper.completedOrders = (currentShopper.completedOrders || 0) + 1;
+                    currentShopper.currentOrder = null;
+                    localStorage.setItem('ghettoMarketShopper', JSON.stringify(currentShopper));
+                    
+                    // Update in shoppers list
+                    const shoppers = JSON.parse(localStorage.getItem('ghettoMarketShoppers') || '[]');
+                    const shopperIndex = shoppers.findIndex(s => s.id === currentShopper.id);
+                    if (shopperIndex !== -1) {
+                        shoppers[shopperIndex].earnings = currentShopper.earnings;
+                        shoppers[shopperIndex].completedOrders = currentShopper.completedOrders;
+                        shoppers[shopperIndex].currentOrder = null;
+                        localStorage.setItem('ghettoMarketShoppers', JSON.stringify(shoppers));
+                    }
+                }
+                
+                showNotification(`✅ Payment confirmed! Order is now ready for driver pickup. You earned R${shopperEarnings}.00`, 'success');
+                closePaymentConfirmationModal();
+                
+                // Refresh displays
+                loadDashboardStats();
+                loadLiveOrders();
+                loadMyActiveOrders();
+                loadAllOrders();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('pricingModal').classList.remove('active');
+            currentOrder = null;
+        }
+
+        // Earnings functions
+        function loadEarnings() {
+            const period = document.getElementById('earningPeriod').value;
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            
+            // Filter orders by shopper and period (completed when status is collected)
+            let filteredOrders = orders.filter(o => o.assignedShopper === currentShopper?.id && o.orderStatus === 'collected');
+            
+            if (period === 'today') {
+                const today = new Date().toDateString();
+                filteredOrders = filteredOrders.filter(o => new Date(o.updatedAt).toDateString() === today);
+            } else if (period === 'week') {
+                const weekAgo = new Date();
+                weekAgo.setDate(weekAgo.getDate() - 7);
+                filteredOrders = filteredOrders.filter(o => new Date(o.updatedAt) >= weekAgo);
+            } else if (period === 'month') {
+                const monthAgo = new Date();
+                monthAgo.setMonth(monthAgo.getMonth() - 1);
+                filteredOrders = filteredOrders.filter(o => new Date(o.updatedAt) >= monthAgo);
+            }
+            
+            // Calculate earnings
+            let totalEarnings = 0;
+            let urgentCount = 0;
+            filteredOrders.forEach(order => {
+                totalEarnings += 10; // R10 base
+                if (order.urgent) {
+                    totalEarnings += 5; // R5 urgent bonus
+                    urgentCount++;
+                }
+            });
+            
+            const avgEarning = filteredOrders.length > 0 ? totalEarnings / filteredOrders.length : 0;
+            
+            // Update UI
+            document.getElementById('totalEarnings').textContent = totalEarnings.toFixed(2);
+            document.getElementById('completedOrders').textContent = filteredOrders.length;
+            document.getElementById('avgEarning').textContent = avgEarning.toFixed(2);
+            
+            // Update earnings table
+            const tableBody = document.getElementById('earningsTable');
+            tableBody.innerHTML = '';
+            
+            filteredOrders.forEach(order => {
+                const baseEarning = 10;
+                const urgentBonus = order.urgent ? 5 : 0;
+                const totalEarning = baseEarning + urgentBonus;
+                
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid #eee';
+                row.innerHTML = `
+                    <td style="padding: 15px;">${order.id}</td>
+                    <td style="padding: 15px;">${new Date(order.updatedAt).toLocaleDateString()}</td>
+                    <td style="padding: 15px;">${order.studentName}</td>
+                    <td style="padding: 15px;">R${baseEarning}.00</td>
+                    <td style="padding: 15px;">${urgentBonus > 0 ? `R${urgentBonus}.00` : '-'}</td>
+                    <td style="padding: 15px; font-weight: bold;">R${totalEarning}.00</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add summary row
+            if (filteredOrders.length > 0) {
+                const summaryRow = document.createElement('tr');
+                summaryRow.style.background = 'var(--light)';
+                summaryRow.style.fontWeight = 'bold';
+                summaryRow.innerHTML = `
+                    <td style="padding: 15px;" colspan="3">TOTAL (${filteredOrders.length} orders)</td>
+                    <td style="padding: 15px;">R${(10 * filteredOrders.length).toFixed(2)}</td>
+                    <td style="padding: 15px;">R${(5 * urgentCount).toFixed(2)}</td>
+                    <td style="padding: 15px;">R${totalEarnings.toFixed(2)}</td>
+                `;
+                tableBody.appendChild(summaryRow);
+            } else {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="padding: 40px; text-align: center; color: var(--gray);">
+                            No earnings recorded for this period
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Auto-refresh
+        function startAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            autoRefreshInterval = setInterval(() => {
+                if (currentShopper && currentShopper.status === 'online') {
+                    loadDashboardStats();
+                    loadLiveOrders();
+                    loadMyActiveOrders();
+                    checkPaymentNotifications();
+                }
+            }, 5000); // Refresh every 5 seconds for real-time updates
+        }
+
+        function showNotification(message, type = '') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notification.className = `notification ${type}`;
+            notificationText.textContent = message;
+            notification.style.display = 'block';
+            
+            // Add sound notification for important events
+            if (message.includes('Payment') || message.includes('payment') || message.includes('Order')) {
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (e) {
+                    console.log('Audio not supported');
+                }
+            }
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+
+        // Debug function
+        function debugOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            console.log('=== ALL ORDERS ===');
+            orders.forEach(order => {
+                console.log(`ID: ${order.id}, Status: ${order.orderStatus}, Store: ${order.store}, Student: ${order.studentName}, Price: R${order.totalPrice}, Payment Notification: ${order.paymentSentNotification}, Confirmed: ${order.paymentConfirmedByShopper}`);
+            });
+            
+            const pendingPayments = orders.filter(o => 
+                o.paymentSentNotification && !o.paymentConfirmedByShopper
+            );
+            console.log(`=== PENDING PAYMENT CONFIRMATIONS (${pendingPayments.length}) ===`);
+            pendingPayments.forEach(order => {
+                console.log(`ID: ${order.id}, Student: ${order.studentName}, Amount: R${order.totalPrice}`);
+            });
+            
+            showNotification(`Found ${pendingPayments.length} pending payment confirmations`, 'warning');
+            loadLiveOrders();
+        }
+    </script>
+</body>
+</html>

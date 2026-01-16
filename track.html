@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Track Order - Ghetto Market</title>
+</head>
+<body>
+
+<h2>Order Tracking</h2>
+<p id="status">Loading...</p>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const orderId = params.get("order");
+
+  if (!orderId) {
+    document.getElementById("status").innerText = "Invalid tracking link.";
+  } else {
+    document.getElementById("status").innerText =
+      "Tracking Order: " + orderId + " (Status: Pending)";
+  }
+</script>
+
+</body>
+</html>
+

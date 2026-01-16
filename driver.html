@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghetto Market - Driver Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #00A896;
+            --secondary: #FF6B35;
+            --accent: #004E89;
+            --light: #F7F9FC;
+            --dark: #2D3047;
+            --gray: #8D99AE;
+            --shadow: 0 5px 15px rgba(0,0,0,0.1);
+            --border: 1px solid #e0e0e0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            color: var(--dark);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            box-shadow: var(--shadow);
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            font-size: 28px;
+        }
+
+        .logo .badge {
+            background: var(--secondary);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--primary);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            overflow: hidden;
+            border: 2px solid var(--primary);
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .user-menu {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            width: 250px;
+            display: none;
+            z-index: 1001;
+        }
+
+        .user-menu.active {
+            display: block;
+        }
+
+        .user-menu-item {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .user-menu-item:hover {
+            background: var(--light);
+        }
+
+        .user-menu-item.logout {
+            color: #ff4444;
+            border-top: var(--border);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 15px;
+            background: var(--light);
+            border-radius: 20px;
+            margin-left: 20px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #28a745;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            display: none;
+            z-index: 1001;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        .notification.warning {
+            background: var(--secondary);
+        }
+
+        .notification.success {
+            background: #28a745;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Dashboard Pages */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .dashboard-container {
+            padding: 30px 0;
+        }
+
+        .dashboard-header {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 24px;
+            color: var(--primary);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        /* Orders Grid */
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .order-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+        }
+
+        .order-card.urgent {
+            border-left-color: #ff4444;
+            background: #fff5f5;
+        }
+
+        .order-card.ready {
+            border-left-color: #28a745;
+            background: #f0fff4;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(40, 167, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(40, 167, 69, 0); }
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: var(--border);
+        }
+
+        .order-id {
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 18px;
+        }
+
+        .order-status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-collected { background: #e2e3e5; color: #383d41; }
+        .status-delivering { background: #d6d8d9; color: #1b1e21; }
+        .status-delivered { background: #28a745; color: white; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+        .order-details {
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .detail-label {
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+        }
+
+        .order-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .order-actions .btn {
+            flex: 1;
+        }
+
+        /* Live Map Section */
+        .map-section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+            height: 400px;
+        }
+
+        .map-container {
+            border-radius: 10px;
+            overflow: hidden;
+            height: 100%;
+            border: var(--border);
+        }
+
+        #deliveryMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1002;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Order Tracking Steps */
+        .tracking-steps {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .tracking-steps:before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #eee;
+            z-index: 1;
+        }
+
+        .tracking-step {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            flex: 1;
+        }
+
+        .tracking-step.completed .step-icon {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .tracking-step.active .step-icon {
+            background: white;
+            color: var(--primary);
+            border-color: var(--primary);
+            transform: scale(1.1);
+            box-shadow: 0 0 0 5px rgba(0, 168, 150, 0.2);
+        }
+
+        .step-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #eee;
+            color: var(--gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 18px;
+            border: 2px solid #eee;
+            transition: all 0.3s;
+        }
+
+        .tracking-step h4 {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: var(--border);
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .select-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: var(--border);
+            border-radius: 5px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #008c7a;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #e55a2b;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: var(--dark);
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+
+        /* Earnings Page */
+        .earnings-container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-top: 30px;
+        }
+
+        .earning-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .earning-card {
+            background: linear-gradient(135deg, var(--primary), #008c7a);
+            color: white;
+            border-radius: 10px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        /* NEW: Uber-style Tracking Styles */
+        .tracking-modal {
+            max-width: 700px !important;
+        }
+        
+        .live-tracking-container {
+            height: 300px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            border: var(--border);
+            position: relative;
+        }
+        
+        #liveTrackingMap {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .eta-overlay {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            min-width: 180px;
+        }
+        
+        .eta-title {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+        
+        .eta-time {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+        
+        .eta-distance {
+            font-size: 14px;
+            color: var(--gray);
+        }
+        
+        .tracking-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .student-address-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        
+        /* QR Code Modal */
+        .qr-modal {
+            max-width: 400px !important;
+        }
+        
+        .qr-code-container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .qr-code-placeholder {
+            width: 200px;
+            height: 200px;
+            background: #f8f9fa;
+            border: 2px dashed var(--gray);
+            border-radius: 10px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .dashboard-header {
+                flex-direction: column;
+                gap: 20px;
+                align-items: stretch;
+            }
+            
+            .orders-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .order-actions {
+                flex-direction: column;
+            }
+            
+            .modal-content {
+                width: 95%;
+                margin: 10px;
+            }
+            
+            .tracking-modal {
+                max-width: 95% !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header" id="header">
+        <div class="container">
+            <a href="driver.html" class="logo">
+                <i class="fas fa-truck"></i>
+                Ghetto Market <span class="badge">DRIVER</span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a class="nav-link" onclick="showPage('dashboard')">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a class="nav-link" onclick="showPage('orders')">
+                    <i class="fas fa-box"></i> Delivery Orders
+                </a>
+                <a class="nav-link" onclick="showPage('earnings')">
+                    <i class="fas fa-money-bill-wave"></i> Earnings
+                </a>
+                <a class="nav-link" onclick="showPage('map')">
+                    <i class="fas fa-map-marker-alt"></i> Live Map
+                </a>
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Online</span>
+                </div>
+            </div>
+            <div class="user-profile" id="userProfile">
+                <div class="user-avatar" id="userAvatar">
+                    <!-- Profile image will be added here -->
+                </div>
+                <div id="userName">Loading...</div>
+                <i class="fas fa-chevron-down"></i>
+                <div class="user-menu" id="userMenu">
+                    <div class="user-menu-item" onclick="showPage('profile')">
+                        <i class="fas fa-user"></i> My Profile
+                    </div>
+                    <div class="user-menu-item" onclick="toggleStatus()">
+                        <i class="fas fa-power-off"></i> <span id="statusToggle">Go Offline</span>
+                    </div>
+                    <div class="user-menu-item logout" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Login Page -->
+    <div class="page active" id="authPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h1>Driver Login</h1>
+                        <p style="color: var(--gray);">Access your driver dashboard</p>
+                    </div>
+                </div>
+                
+                <div style="max-width: 500px; margin: 0 auto;">
+                    <div style="background: white; padding: 40px; border-radius: 10px; box-shadow: var(--shadow);">
+                        <form id="loginForm">
+                            <div class="form-group">
+                                <label for="loginEmail">Email</label>
+                                <input type="email" id="loginEmail" class="form-control" placeholder="driver@ghettomarket.co.za" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="loginPassword">Password</label>
+                                <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-sign-in-alt"></i> Login to Dashboard
+                            </button>
+                            
+                            <div style="text-align: center; margin-top: 20px;">
+                                <p style="color: var(--gray);">Don't have an account? Contact admin to register as a driver.</p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div class="page" id="dashboardPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <div>
+                        <h1>Welcome, <span id="driverName">Driver</span>!</h1>
+                        <p style="color: var(--gray);" id="driverStatus">Online • Ready for deliveries</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-success" onclick="loadReadyOrders()">
+                            <i class="fas fa-sync-alt"></i> Refresh Orders
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="stat-number" id="statsReady">0</div>
+                        <div class="stat-label">Ready for Delivery</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div class="stat-number" id="statsActive">0</div>
+                        <div class="stat-label">Active Deliveries</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-number" id="statsCompleted">0</div>
+                        <div class="stat-label">Completed Today</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-number">R<span id="statsEarnings">0</span></div>
+                        <div class="stat-label">Today's Earnings</div>
+                    </div>
+                </div>
+                
+                <!-- Ready Orders -->
+                <div class="live-orders">
+                    <div class="live-header">
+                        <h3><i class="fas fa-box-open"></i> Orders Ready for Delivery</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <span id="readyOrdersCount">0 orders</span>
+                            <button class="btn btn-sm btn-outline" onclick="loadReadyOrders()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="orders-grid" id="readyOrders">
+                        <!-- Ready orders will be loaded here -->
+                        <p style="text-align: center; color: var(--gray); padding: 40px; grid-column: 1 / -1;">
+                            Loading orders ready for delivery...
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- My Active Deliveries -->
+                <div class="live-orders" style="margin-top: 30px;">
+                    <div class="live-header">
+                        <h3><i class="fas fa-truck-loading"></i> My Active Deliveries</h3>
+                        <span id="myDeliveriesCount">0 deliveries</span>
+                    </div>
+                    
+                    <div class="orders-grid" id="myActiveDeliveries">
+                        <!-- My active deliveries will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Page -->
+    <div class="page" id="ordersPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>All Delivery Orders</h1>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="orderFilter" class="select-control" style="width: 150px;" onchange="loadAllDeliveryOrders()">
+                            <option value="all">All Orders</option>
+                            <option value="ready">Ready for Delivery</option>
+                            <option value="my">My Deliveries</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                        <button class="btn btn-success" onclick="loadAllDeliveryOrders()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="orders-grid" id="allDeliveryOrders">
+                    <!-- All delivery orders will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Earnings Page -->
+    <div class="page" id="earningsPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>My Earnings</h1>
+                    <select id="earningPeriod" class="select-control" style="width: 150px;" onchange="loadEarnings()">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="all">All Time</option>
+                    </select>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card" style="background: linear-gradient(135deg, var(--primary), #008c7a); color: white;">
+                        <div class="stat-number">R<span id="totalEarnings">0</span></div>
+                        <div class="stat-label">Total Earnings</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #28a745, #20c997); color: white;">
+                        <div class="stat-number"><span id="completedDeliveries">0</span></div>
+                        <div class="stat-label">Deliveries Completed</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #ffc107, #fd7e14); color: white;">
+                        <div class="stat-number">R<span id="avgEarning">0</span></div>
+                        <div class="stat-label">Avg per Delivery</div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #6f42c1, #e83e8c); color: white;">
+                        <div class="stat-number" id="pendingPayout">Friday</div>
+                        <div class="stat-label">Next Payout</div>
+                    </div>
+                </div>
+                
+                <div class="earnings-container">
+                    <h3>Recent Earnings</h3>
+                    <div style="overflow-x: auto; margin-top: 20px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: var(--light);">
+                                    <th style="padding: 15px; text-align: left;">Order ID</th>
+                                    <th style="padding: 15px; text-align: left;">Date</th>
+                                    <th style="padding: 15px; text-align: left;">Student</th>
+                                    <th style="padding: 15px; text-align: left;">Distance</th>
+                                    <th style="padding: 15px; text-align: left;">Urgent</th>
+                                    <th style="padding: 15px; text-align: left;">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="earningsTable">
+                                <!-- Earnings data will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Map Page -->
+    <div class="page" id="mapPage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>Live Delivery Map</h1>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-outline" onclick="useMyLocation()">
+                            <i class="fas fa-location-crosshairs"></i> My Location
+                        </button>
+                        <button class="btn btn-success" onclick="refreshMap()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="map-section">
+                    <div class="map-container">
+                        <div id="deliveryMap"></div>
+                    </div>
+                    <div class="map-controls">
+                        <button class="btn btn-sm btn-outline" onclick="showAllDeliveryLocations()">
+                            <i class="fas fa-map-marker-alt"></i> Show All Deliveries
+                        </button>
+                        <button class="btn btn-sm btn-outline" onclick="centerOnActiveDelivery()">
+                            <i class="fas fa-bullseye"></i> Center on Active
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Nearby Orders -->
+                <div class="live-orders" style="margin-top: 30px;">
+                    <div class="live-header">
+                        <h3><i class="fas fa-map-pin"></i> Nearby Delivery Orders</h3>
+                        <span id="nearbyOrdersCount">0 orders</span>
+                    </div>
+                    
+                    <div class="orders-grid" id="nearbyOrders">
+                        <!-- Nearby orders will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Page -->
+    <div class="page" id="profilePage">
+        <div class="dashboard-container">
+            <div class="container">
+                <div class="dashboard-header">
+                    <h1>My Profile</h1>
+                </div>
+                
+                <div class="live-orders">
+                    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px;">
+                        <div class="user-avatar" style="width: 80px; height: 80px; cursor: pointer;" 
+                             onclick="document.getElementById('profilePictureInput').click()" id="profileAvatar">
+                            <!-- Profile image -->
+                        </div>
+                        <input type="file" id="profilePictureInput" accept="image/*" style="display: none;" onchange="updateProfilePicture(event)">
+                        <div>
+                            <h2 id="profileName">Loading...</h2>
+                            <p style="color: var(--gray);" id="profileEmail">Loading...</p>
+                        </div>
+                    </div>
+                    
+                    <form id="profileForm">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="form-group">
+                                <label for="profileFullName">Full Name</label>
+                                <input type="text" id="profileFullName" class="form-control" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="profilePhone">Phone Number</label>
+                                <input type="tel" id="profilePhone" class="form-control" required>
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                            <div class="form-group">
+                                <label for="profileVehicle">Vehicle Type</label>
+                                <select id="profileVehicle" class="select-control" required>
+                                    <option value="car">Car</option>
+                                    <option value="bike">Motor Bike</option>
+                                    <option value="bicycle">Bicycle</option>
+                                    <option value="walking">Walking</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="profileVehicleNumber">Vehicle Number</label>
+                                <input type="text" id="profileVehicleNumber" class="form-control" placeholder="CA 123-456">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" style="margin-top: 20px;">
+                            <label for="profileLicense">Driver's License Number</label>
+                            <input type="text" id="profileLicense" class="form-control" placeholder="DL 123456789">
+                        </div>
+                        
+                        <div style="margin-top: 30px;">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delivery Details Modal -->
+    <div class="modal" id="deliveryDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalOrderId">Delivery Details</h3>
+                <button onclick="closeDeliveryDetails()" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="deliveryDetailsContent">
+                    <!-- Delivery details will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeDeliveryDetails()">Close</button>
+                <button class="btn btn-primary" id="startDeliveryBtn" onclick="startDelivery()">
+                    <i class="fas fa-play"></i> Start Delivery
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Uber-style Delivery Tracking Modal -->
+    <div class="modal" id="deliveryTrackingModal">
+        <div class="modal-content tracking-modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-truck"></i> Live Delivery Tracking</h3>
+                <button onclick="closeDeliveryTracking()" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="deliveryTrackingContent">
+                    <!-- Content will be loaded here -->
+                </div>
+                
+                <!-- Live Tracking Map -->
+                <div class="live-tracking-container">
+                    <div id="liveTrackingMap"></div>
+                    <div class="eta-overlay">
+                        <div class="eta-title">ETA TO STUDENT</div>
+                        <div class="eta-time" id="etaTime">-- min</div>
+                        <div class="eta-distance" id="etaDistance">-- km away</div>
+                    </div>
+                </div>
+                
+                <!-- Student Address Section -->
+                <div class="student-address-section" id="studentAddressSection">
+                    <h4><i class="fas fa-map-marker-alt"></i> Student Address</h4>
+                    <p id="studentAddressText">Loading address...</p>
+                    <button class="btn btn-sm btn-outline" onclick="getDirections()">
+                        <i class="fas fa-directions"></i> Get Directions
+                    </button>
+                </div>
+                
+                <!-- Tracking Controls -->
+                <div class="tracking-controls">
+                    <button class="btn btn-outline" onclick="shareTrackingWithStudent()">
+                        <i class="fas fa-share"></i> Share Tracking
+                    </button>
+                    <button class="btn btn-primary" onclick="callStudentFromTracking()">
+                        <i class="fas fa-phone"></i> Call Student
+                    </button>
+                    <button class="btn btn-success" onclick="sendETAUpdateToStudent()">
+                        <i class="fas fa-clock"></i> Send ETA
+                    </button>
+                </div>
+                
+                <!-- Delivery Notes -->
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="deliveryNotes">Delivery Notes (Optional)</label>
+                    <textarea id="deliveryNotes" class="form-control" rows="2" placeholder="e.g., Left at reception, called student..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="refreshTracking()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-success" id="markDeliveredBtn" onclick="markAsDelivered()">
+                    <i class="fas fa-check-circle"></i> Mark as Delivered
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: QR Code Modal -->
+    <div class="modal" id="trackingLinkModal">
+        <div class="modal-content qr-modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-qrcode"></i> Share Tracking Link</h3>
+                <button onclick="closeTrackingLinkModal()" style="background: none; border: none; font-size: 20px; cursor: pointer;">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="qr-code-container">
+                    <div class="qr-code-placeholder" id="qrCodeDisplay">
+                        <div style="text-align: center;">
+                            <i class="fas fa-qrcode fa-4x"></i>
+                            <p style="margin-top: 10px;">Scan to track delivery</p>
+                        </div>
+                    </div>
+                    
+                    <p>Student can scan this code to track delivery in real-time</p>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 10px; margin-top: 20px;">
+                        <p><strong>Tracking Link:</strong></p>
+                        <div style="background: white; padding: 10px; border-radius: 5px; margin-top: 10px; font-family: monospace; font-size: 12px; overflow-x: auto;" id="trackingLinkText">
+                            https://ghettomarket.co.za/track/ORDER_ID
+                        </div>
+                        <button class="btn btn-primary" onclick="copyTrackingLink()" style="margin-top: 10px; width: 100%;">
+                            <i class="fas fa-copy"></i> Copy Link
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <span id="notificationText">New order received!</span>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+    <script>
+        // Driver data
+        let currentDriver = null;
+        let isOnline = true;
+        let autoRefreshInterval = null;
+        let deliveryMap = null;
+        let deliveryMarker = null;
+        let currentLocation = null;
+        let routingControl = null;
+        let currentDelivery = null;
+        
+        // NEW: Tracking variables
+        let liveTrackingMap = null;
+        let trackingInterval = null;
+        let driverTrackingMarker = null;
+        let studentTrackingMarker = null;
+        let liveRoutingControl = null;
+        let currentETA = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved driver from localStorage
+            const savedDriver = localStorage.getItem('ghettoMarketDriver');
+            if (savedDriver) {
+                currentDriver = JSON.parse(savedDriver);
+                showPage('dashboard');
+                updateDriverProfile();
+                startAutoRefresh();
+            } else {
+                showPage('auth');
+            }
+            
+            // Setup form submissions
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('profileForm').addEventListener('submit', handleProfileUpdate);
+            
+            // Setup user menu toggle
+            document.getElementById('userProfile').addEventListener('click', toggleUserMenu);
+            
+            // Load initial data
+            loadDashboardStats();
+            loadReadyOrders();
+            loadMyActiveDeliveries();
+            
+            // Initialize driver system
+            initializeDriverSystem();
+        });
+
+        // Navigation functions
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageId + 'Page').classList.add('active');
+            
+            // Update nav links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            document.querySelector(`.nav-link[onclick*="${pageId}"]`)?.classList.add('active');
+            
+            // Initialize specific pages
+            if (pageId === 'map') {
+                setTimeout(() => {
+                    if (!deliveryMap) {
+                        initializeDeliveryMap();
+                    }
+                }, 100);
+            } else if (pageId === 'dashboard') {
+                loadDashboardStats();
+                loadReadyOrders();
+                loadMyActiveDeliveries();
+            } else if (pageId === 'orders') {
+                loadAllDeliveryOrders();
+            } else if (pageId === 'earnings') {
+                loadEarnings();
+            }
+        }
+
+        function toggleUserMenu(e) {
+            e.stopPropagation();
+            document.getElementById('userMenu').classList.toggle('active');
+        }
+
+        // Close user menu when clicking outside
+        document.addEventListener('click', function() {
+            document.getElementById('userMenu').classList.remove('active');
+        });
+
+        // Auth functions
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // Check if driver exists in registered drivers
+            const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+            const existingDriver = drivers.find(d => d.email === email && d.password === password);
+            
+            if (existingDriver) {
+                currentDriver = existingDriver;
+                currentDriver.status = 'online';
+                
+                // Update in drivers list
+                const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+                if (driverIndex !== -1) {
+                    drivers[driverIndex].status = 'online';
+                    localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+                }
+                
+                localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                showPage('dashboard');
+                showNotification('Login successful! Welcome driver.', 'success');
+                startAutoRefresh();
+                updateDriverProfile();
+            } else {
+                // Demo login
+                if (email && password) {
+                    currentDriver = {
+                        id: 'DR' + Date.now().toString().slice(-6),
+                        name: 'Demo Driver',
+                        email: email,
+                        phone: '063 593 1495',
+                        vehicle: 'bike',
+                        vehicleNumber: 'CA 123-456',
+                        license: 'DL 123456789',
+                        status: 'online',
+                        password: password,
+                        earnings: 0,
+                        completedDeliveries: 0,
+                        rating: 5.0,
+                        joined: new Date().toISOString().split('T')[0]
+                    };
+                    
+                    // Add to drivers list
+                    const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+                    drivers.push(currentDriver);
+                    localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+                    
+                    localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                    showPage('dashboard');
+                    showNotification('Demo login successful! Welcome driver.', 'success');
+                    startAutoRefresh();
+                    updateDriverProfile();
+                } else {
+                    showNotification('Please enter valid credentials', 'warning');
+                }
+            }
+        }
+
+        function logout() {
+            if (currentDriver) {
+                currentDriver.status = 'offline';
+                localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                
+                // Update in drivers list
+                const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+                const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+                if (driverIndex !== -1) {
+                    drivers[driverIndex].status = 'offline';
+                    localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+                }
+            }
+            
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            currentDriver = null;
+            localStorage.removeItem('ghettoMarketDriver');
+            showPage('auth');
+            showNotification('Logged out successfully.', 'success');
+        }
+
+        function toggleStatus() {
+            if (!currentDriver) return;
+            
+            isOnline = !isOnline;
+            currentDriver.status = isOnline ? 'online' : 'offline';
+            localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+            
+            // Update in drivers list
+            const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+            const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+            if (driverIndex !== -1) {
+                drivers[driverIndex].status = isOnline ? 'online' : 'offline';
+                localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+            }
+            
+            document.getElementById('statusDot').style.background = isOnline ? '#28a745' : '#dc3545';
+            document.getElementById('statusText').textContent = isOnline ? 'Online' : 'Offline';
+            document.getElementById('statusToggle').textContent = isOnline ? 'Go Offline' : 'Go Online';
+            document.getElementById('driverStatus').textContent = isOnline ? 'Online • Ready for deliveries' : 'Offline • Not available';
+            
+            if (isOnline) {
+                showNotification('You are now online and can receive deliveries', 'success');
+                startAutoRefresh();
+            } else {
+                showNotification('You are now offline', 'warning');
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                }
+            }
+        }
+
+        // Driver profile functions
+        function updateDriverProfile() {
+            if (currentDriver) {
+                // Update header
+                document.getElementById('userName').textContent = currentDriver.name;
+                document.getElementById('driverName').textContent = currentDriver.name.split(' ')[0];
+                
+                // Update status
+                isOnline = currentDriver.status === 'online';
+                document.getElementById('statusDot').style.background = isOnline ? '#28a745' : '#dc3545';
+                document.getElementById('statusText').textContent = isOnline ? 'Online' : 'Offline';
+                document.getElementById('statusToggle').textContent = isOnline ? 'Go Offline' : 'Go Online';
+                document.getElementById('driverStatus').textContent = isOnline ? 'Online • Ready for deliveries' : 'Offline • Not available';
+                
+                // Update avatar
+                const avatar = document.getElementById('userAvatar');
+                const profileAvatar = document.getElementById('profileAvatar');
+                
+                if (currentDriver.profilePicture) {
+                    avatar.innerHTML = `<img src="${currentDriver.profilePicture}" alt="${currentDriver.name}">`;
+                    profileAvatar.innerHTML = `<img src="${currentDriver.profilePicture}" alt="${currentDriver.name}">`;
+                } else {
+                    const initials = currentDriver.name.split(' ').map(n => n[0]).join('');
+                    avatar.textContent = initials;
+                    profileAvatar.textContent = initials;
+                }
+                
+                // Update profile page
+                document.getElementById('profileName').textContent = currentDriver.name;
+                document.getElementById('profileEmail').textContent = currentDriver.email;
+                document.getElementById('profileFullName').value = currentDriver.name;
+                document.getElementById('profilePhone').value = currentDriver.phone;
+                document.getElementById('profileVehicle').value = currentDriver.vehicle;
+                document.getElementById('profileVehicleNumber').value = currentDriver.vehicleNumber || '';
+                document.getElementById('profileLicense').value = currentDriver.license || '';
+            }
+        }
+
+        function updateProfilePicture(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentDriver.profilePicture = e.target.result;
+                    localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                    updateDriverProfile();
+                    showNotification('Profile picture updated', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleProfileUpdate(e) {
+            e.preventDefault();
+            
+            currentDriver.name = document.getElementById('profileFullName').value;
+            currentDriver.phone = document.getElementById('profilePhone').value;
+            currentDriver.vehicle = document.getElementById('profileVehicle').value;
+            currentDriver.vehicleNumber = document.getElementById('profileVehicleNumber').value;
+            currentDriver.license = document.getElementById('profileLicense').value;
+            
+            localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+            
+            // Update in drivers list
+            const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+            const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+            if (driverIndex !== -1) {
+                drivers[driverIndex] = { ...drivers[driverIndex], ...currentDriver };
+                localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+            }
+            
+            updateDriverProfile();
+            showNotification('Profile updated successfully', 'success');
+        }
+
+        // Initialize driver system
+        function initializeDriverSystem() {
+            // Initialize drivers if they don't exist
+            let drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+            if (drivers.length === 0) {
+                drivers = [
+                    {
+                        id: 'DR1001',
+                        name: 'Lerato Driver',
+                        email: 'lerato@ghettomarket.co.za',
+                        phone: '076 888 9999',
+                        vehicle: 'car',
+                        vehicleNumber: 'CA 123-456',
+                        license: 'DL 123456789',
+                        status: 'online',
+                        password: 'password123',
+                        rating: 4.9,
+                        completedDeliveries: 45,
+                        earnings: 900,
+                        currentDelivery: null,
+                        joined: new Date().toISOString().split('T')[0]
+                    },
+                    {
+                        id: 'DR1002',
+                        name: 'Thabo Biker',
+                        email: 'thabo@ghettomarket.co.za',
+                        phone: '081 563 1945',
+                        vehicle: 'bike',
+                        vehicleNumber: 'CA 789-012',
+                        license: 'DL 987654321',
+                        status: 'offline',
+                        rating: 4.8,
+                        completedDeliveries: 32,
+                        earnings: 640,
+                        currentDelivery: null,
+                        joined: new Date().toISOString().split('T')[0]
+                    }
+                ];
+                localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+            }
+        }
+
+        // Map functions
+        function initializeDeliveryMap() {
+            if (!document.getElementById('deliveryMap')) return;
+            
+            if (deliveryMap) {
+                deliveryMap.remove();
+            }
+            
+            const turfloopCoords = [-23.885, 29.717];
+            deliveryMap = L.map('deliveryMap').setView(turfloopCoords, 15);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(deliveryMap);
+            
+            // Add driver marker
+            deliveryMarker = L.marker(turfloopCoords, {
+                icon: L.divIcon({
+                    className: 'driver-marker',
+                    html: '<div style="background: var(--primary); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.3);"><i class="fas fa-truck"></i></div>',
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 40]
+                }),
+                draggable: false
+            }).addTo(deliveryMap);
+            
+            deliveryMarker.bindPopup("<b>Your Current Location</b><br>Update your location for accurate delivery tracking").openPopup();
+            
+            // Try to get current location
+            useMyLocation();
+        }
+
+        function useMyLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    currentLocation = { lat, lng };
+                    
+                    if (deliveryMap && deliveryMarker) {
+                        deliveryMap.setView([lat, lng], 16);
+                        deliveryMarker.setLatLng([lat, lng]);
+                        deliveryMarker.bindPopup("<b>Your Current Location</b><br>Location updated").openPopup();
+                        
+                        // Update driver location in localStorage
+                        if (currentDriver) {
+                            currentDriver.currentLocation = currentLocation;
+                            localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                            
+                            // Update in drivers list
+                            const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+                            const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+                            if (driverIndex !== -1) {
+                                drivers[driverIndex].currentLocation = currentLocation;
+                                localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+                            }
+                        }
+                        
+                        showNotification('Location updated to your current position', 'success');
+                        
+                        // Refresh nearby orders
+                        if (document.getElementById('mapPage').classList.contains('active')) {
+                            loadNearbyOrders();
+                        }
+                    }
+                }, function() {
+                    alert('Unable to get your location. Please enable location services.');
+                });
+            } else {
+                alert('Geolocation is not supported by your browser');
+            }
+        }
+
+        function refreshMap() {
+            if (deliveryMap) {
+                deliveryMap.invalidateSize();
+                if (currentLocation) {
+                    deliveryMap.setView([currentLocation.lat, currentLocation.lng], 16);
+                }
+            }
+        }
+
+        function showAllDeliveryLocations() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const readyOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned);
+            
+            // Clear existing markers
+            if (deliveryMap) {
+                deliveryMap.eachLayer(function(layer) {
+                    if (layer !== deliveryMarker) {
+                        deliveryMap.removeLayer(layer);
+                    }
+                });
+            }
+            
+            // Add markers for ready orders
+            readyOrders.forEach(order => {
+                if (order.location) {
+                    const marker = L.marker([order.location.lat, order.location.lng], {
+                        icon: L.divIcon({
+                            className: 'delivery-marker',
+                            html: `<div style="background: #ff6b35; color: white; width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 0 8px rgba(0,0,0,0.3);"><i class="fas fa-box"></i></div>`,
+                            iconSize: [35, 35],
+                            iconAnchor: [17, 35]
+                        })
+                    }).addTo(deliveryMap);
+                    
+                    marker.bindPopup(`
+                        <b>Order ${order.id}</b><br>
+                        <strong>Student:</strong> ${order.studentName}<br>
+                        <strong>Location:</strong> ${order.studentAddress || 'UL Campus'}<br>
+                        <button class="btn btn-sm btn-primary" onclick="acceptDelivery('${order.id}')" style="margin-top: 5px; width: 100%;">
+                            Accept Delivery
+                        </button>
+                    `);
+                }
+            });
+            
+            showNotification(`Showing ${readyOrders.length} delivery locations`, 'success');
+        }
+
+        function centerOnActiveDelivery() {
+            if (currentDriver && currentDriver.currentDelivery) {
+                const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+                const order = orders.find(o => o.id === currentDriver.currentDelivery);
+                
+                if (order && order.location && deliveryMap) {
+                    deliveryMap.setView([order.location.lat, order.location.lng], 16);
+                    showNotification('Centered on your active delivery', 'success');
+                }
+            } else {
+                showNotification('No active delivery found', 'warning');
+            }
+        }
+
+        // Dashboard functions
+        function loadDashboardStats() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const currentDriverId = currentDriver?.id;
+            
+            // Calculate stats
+            const readyOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned).length;
+            const myActiveDeliveries = orders.filter(o => o.driverAssigned === currentDriverId && 
+                o.orderStatus === 'delivering').length;
+            
+            const today = new Date().toDateString();
+            const completedToday = orders.filter(o => o.driverAssigned === currentDriverId && 
+                o.orderStatus === 'delivered' && 
+                new Date(o.deliveredAt).toDateString() === today).length;
+            
+            // Calculate today's earnings (R15 per delivery + R10 urgent bonus)
+            let todayEarnings = 0;
+            orders.forEach(o => {
+                if (o.driverAssigned === currentDriverId && o.orderStatus === 'delivered' && 
+                    new Date(o.deliveredAt).toDateString() === today) {
+                    todayEarnings += 15; // Base delivery fee
+                    if (o.urgent) todayEarnings += 10; // Urgent bonus for driver
+                }
+            });
+            
+            // Update UI
+            document.getElementById('statsReady').textContent = readyOrders;
+            document.getElementById('statsActive').textContent = myActiveDeliveries;
+            document.getElementById('statsCompleted').textContent = completedToday;
+            document.getElementById('statsEarnings').textContent = todayEarnings.toFixed(2);
+            
+            // Check for new delivery notifications
+            checkDeliveryNotifications();
+        }
+
+        function checkDeliveryNotifications() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const readyOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned);
+            
+            if (readyOrders.length > 0) {
+                // Show notification for new delivery orders
+                if (!localStorage.getItem('lastDeliveryNotification') || 
+                    Date.now() - parseInt(localStorage.getItem('lastDeliveryNotification')) > 30000) {
+                    
+                    showNotification(`🚚 ${readyOrders.length} new order${readyOrders.length !== 1 ? 's' : ''} ready for delivery!`, 'success');
+                    localStorage.setItem('lastDeliveryNotification', Date.now().toString());
+                    
+                    // Play sound
+                    playDeliveryNotificationSound();
+                }
+            }
+        }
+
+        function playDeliveryNotificationSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 600;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.8);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        // Order functions
+        function loadReadyOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const readyOrdersContainer = document.getElementById('readyOrders');
+            
+            // Filter orders ready for delivery (collected but not assigned to driver)
+            const readyOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned);
+            
+            document.getElementById('readyOrdersCount').textContent = `${readyOrders.length} order${readyOrders.length !== 1 ? 's' : ''} ready`;
+            
+            if (readyOrders.length === 0) {
+                readyOrdersContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px; grid-column: 1 / -1;">No orders ready for delivery at the moment. Check back soon!</p>';
+                return;
+            }
+            
+            readyOrdersContainer.innerHTML = '';
+            readyOrders.forEach(order => {
+                const orderCard = createDeliveryOrderCard(order);
+                readyOrdersContainer.appendChild(orderCard);
+            });
+        }
+
+        function loadMyActiveDeliveries() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const myDeliveriesContainer = document.getElementById('myActiveDeliveries');
+            const currentDriverId = currentDriver?.id;
+            
+            // Filter my active deliveries
+            const myDeliveries = orders.filter(o => o.driverAssigned === currentDriverId && 
+                o.orderStatus === 'delivering');
+            
+            document.getElementById('myDeliveriesCount').textContent = `${myDeliveries.length} active deliver${myDeliveries.length !== 1 ? 'ies' : 'y'}`;
+            
+            if (myDeliveries.length === 0) {
+                myDeliveriesContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px;">You have no active deliveries</p>';
+                return;
+            }
+            
+            myDeliveriesContainer.innerHTML = '';
+            myDeliveries.forEach(order => {
+                const orderCard = createDeliveryOrderCard(order);
+                myDeliveriesContainer.appendChild(orderCard);
+            });
+        }
+
+        function loadAllDeliveryOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const filter = document.getElementById('orderFilter').value;
+            const allOrdersContainer = document.getElementById('allDeliveryOrders');
+            
+            let filteredOrders = orders;
+            if (filter === 'ready') {
+                filteredOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned);
+            } else if (filter === 'my') {
+                filteredOrders = orders.filter(o => o.driverAssigned === currentDriver?.id);
+            } else if (filter === 'urgent') {
+                filteredOrders = orders.filter(o => o.urgent);
+            }
+            
+            if (filteredOrders.length === 0) {
+                allOrdersContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px;">No orders found</p>';
+                return;
+            }
+            
+            allOrdersContainer.innerHTML = '';
+            filteredOrders.forEach(order => {
+                const orderCard = createDeliveryOrderCard(order);
+                allOrdersContainer.appendChild(orderCard);
+            });
+        }
+
+        function loadNearbyOrders() {
+            if (!currentLocation) return;
+            
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const nearbyOrdersContainer = document.getElementById('nearbyOrders');
+            
+            // Filter orders ready for delivery near current location
+            const readyOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned);
+            
+            // Calculate distance for each order (simplified)
+            readyOrders.forEach(order => {
+                if (order.location) {
+                    const distance = calculateDistance(
+                        currentLocation.lat, currentLocation.lng,
+                        order.location.lat, order.location.lng
+                    );
+                    order.distance = distance;
+                } else {
+                    order.distance = 999; // Far away if no location
+                }
+            });
+            
+            // Sort by distance
+            const nearbyOrders = readyOrders.sort((a, b) => a.distance - b.distance).slice(0, 5);
+            
+            document.getElementById('nearbyOrdersCount').textContent = `${nearbyOrders.length} nearby order${nearbyOrders.length !== 1 ? 's' : ''}`;
+            
+            if (nearbyOrders.length === 0) {
+                nearbyOrdersContainer.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 40px; grid-column: 1 / -1;">No nearby orders found. Update your location.</p>';
+                return;
+            }
+            
+            nearbyOrdersContainer.innerHTML = '';
+            nearbyOrders.forEach(order => {
+                const orderCard = createDeliveryOrderCard(order);
+                nearbyOrdersContainer.appendChild(orderCard);
+            });
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            // Haversine formula
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function createDeliveryOrderCard(order) {
+            const card = document.createElement('div');
+            card.className = `order-card ${order.urgent ? 'urgent' : ''} ${order.orderStatus === 'collected' && !order.driverAssigned ? 'ready' : ''}`;
+            
+            // Status badge
+            let statusBadge = '';
+            let statusClass = '';
+            switch(order.orderStatus) {
+                case 'collected':
+                    statusBadge = 'READY FOR DELIVERY';
+                    statusClass = 'status-collected';
+                    break;
+                case 'delivering':
+                    statusBadge = 'ON THE WAY';
+                    statusClass = 'status-delivering';
+                    break;
+                case 'delivered':
+                    statusBadge = 'DELIVERED';
+                    statusClass = 'status-delivered';
+                    break;
+                default:
+                    statusBadge = order.orderStatus.toUpperCase();
+                    statusClass = 'status-collected';
+            }
+            
+            // Driver info
+            const driverName = order.driverAssigned ? getDriverName(order.driverAssigned) : 'Not assigned';
+            
+            card.innerHTML = `
+                <div class="order-header">
+                    <div class="order-id">${order.id} ${order.urgent ? '<i class="fas fa-bolt" style="color: orange;"></i>' : ''}</div>
+                    <span class="order-status ${statusClass}">${statusBadge}</span>
+                </div>
+                <div class="order-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Student:</span>
+                        <span class="detail-value">${order.studentName}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Student No:</span>
+                        <span class="detail-value">${order.studentNumber}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Phone:</span>
+                        <span class="detail-value">${order.studentPhone}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Address:</span>
+                        <span class="detail-value">${order.studentAddress || 'UL Campus'}</span>
+                    </div>
+                    ${order.driverAssigned ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Driver:</span>
+                        <span class="detail-value">${driverName}</span>
+                    </div>
+                    ` : ''}
+                    ${order.distance ? `
+                    <div class="detail-row">
+                        <span class="detail-label">Distance:</span>
+                        <span class="detail-value">${order.distance.toFixed(1)} km</span>
+                    </div>
+                    ` : ''}
+                </div>
+                <div class="order-actions">
+                    ${getDeliveryOrderActions(order)}
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function getDeliveryOrderActions(order) {
+            const currentDriverId = currentDriver?.id;
+            const isMyDelivery = order.driverAssigned === currentDriverId;
+            
+            let actions = '';
+            
+            if (order.orderStatus === 'collected' && !order.driverAssigned) {
+                actions = `
+                    <button class="btn btn-outline" onclick="viewDeliveryDetails('${order.id}')">
+                        <i class="fas fa-eye"></i> View Details
+                    </button>
+                    ${isOnline ? `
+                    <button class="btn btn-success" onclick="acceptDelivery('${order.id}')">
+                        <i class="fas fa-check"></i> Accept Delivery
+                    </button>
+                    ` : ''}
+                `;
+            } else if (isMyDelivery && order.orderStatus === 'delivering') {
+                actions = `
+                    <button class="btn btn-primary" onclick="openDeliveryTracking('${order.id}')">
+                        <i class="fas fa-truck"></i> Track Delivery
+                    </button>
+                    <button class="btn btn-outline" onclick="viewDeliveryDetails('${order.id}')">
+                        <i class="fas fa-eye"></i> View
+                    </button>
+                `;
+            } else {
+                actions = `
+                    <button class="btn btn-outline" onclick="viewDeliveryDetails('${order.id}')">
+                        <i class="fas fa-eye"></i> View Details
+                    </button>
+                `;
+            }
+            
+            return actions;
+        }
+
+        function getDriverName(driverId) {
+            const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+            const driver = drivers.find(d => d.id === driverId);
+            return driver ? driver.name : driverId;
+        }
+
+        function viewDeliveryDetails(orderId) {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const order = orders.find(o => o.id === orderId);
+            
+            if (order) {
+                currentDelivery = order;
+                
+                let itemsList = '';
+                let totalItemsPrice = 0;
+                order.items.forEach((item, index) => {
+                    const itemTotal = (item.price || 0) * (item.quantity || 1);
+                    totalItemsPrice += itemTotal;
+                    itemsList += `
+                        <div style="margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+                            <strong>${item.name}</strong> × ${item.quantity || 1}
+                            ${item.price > 0 ? `<span style="float: right;">R${itemTotal.toFixed(2)}</span>` : ''}
+                        </div>
+                    `;
+                });
+                
+                const totalPrice = totalItemsPrice + order.total;
+                
+                document.getElementById('modalOrderId').textContent = `Delivery Details - ${order.id}`;
+                document.getElementById('deliveryDetailsContent').innerHTML = `
+                    <div style="margin-bottom: 20px;">
+                        <div class="detail-row">
+                            <span class="detail-label">Student:</span>
+                            <span class="detail-value">${order.studentName}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Phone:</span>
+                            <span class="detail-value">${order.studentPhone}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Address:</span>
+                            <span class="detail-value">${order.studentAddress || 'UL Campus'}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Delivery Type:</span>
+                            <span class="detail-value">${order.urgent ? 'Urgent (+R10 bonus)' : 'Standard'}</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin: 20px 0;">
+                        <h4>Items to Deliver</h4>
+                        <div style="max-height: 200px; overflow-y: auto; margin-top: 10px;">
+                            ${itemsList}
+                        </div>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                        <div class="detail-row">
+                            <span><strong>Items Total:</strong></span>
+                            <span>R${totalItemsPrice.toFixed(2)}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span><strong>Delivery Fee:</strong></span>
+                            <span>R${order.total.toFixed(2)}</span>
+                        </div>
+                        ${order.urgent ? `
+                        <div class="detail-row">
+                            <span><strong>Urgent Fee:</strong></span>
+                            <span>R35.00</span>
+                        </div>
+                        ` : ''}
+                        <div class="detail-row" style="font-size: 18px; font-weight: bold; margin-top: 10px; border-top: 1px solid #ddd; padding-top: 10px;">
+                            <span>Total Amount:</span>
+                            <span>R${totalPrice.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    <div style="background: #e7f3ff; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                        <h4><i class="fas fa-money-check-alt"></i> Payment Status</h4>
+                        <p><strong>Payment Method:</strong> ${order.paymentMethod.toUpperCase()}</p>
+                        <p><strong>Status:</strong> ${order.paymentStatus.toUpperCase()}</p>
+                        <p><strong>Reference:</strong> ${order.paymentReference}</p>
+                    </div>
+                    
+                    ${order.shopperNotes ? `
+                    <div style="background: #f0fff4; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                        <h4><i class="fas fa-sticky-note"></i> Shopper Notes</h4>
+                        <p>${order.shopperNotes}</p>
+                    </div>
+                    ` : ''}
+                `;
+                
+                // Update button based on status
+                const startBtn = document.getElementById('startDeliveryBtn');
+                if (order.driverAssigned === currentDriver?.id && order.orderStatus === 'delivering') {
+                    startBtn.innerHTML = '<i class="fas fa-truck"></i> Continue Delivery';
+                    startBtn.onclick = function() { openDeliveryTracking(order.id); };
+                } else if (order.driverAssigned) {
+                    startBtn.style.display = 'none';
+                }
+                
+                document.getElementById('deliveryDetailsModal').classList.add('active');
+            }
+        }
+
+        function closeDeliveryDetails() {
+            document.getElementById('deliveryDetailsModal').classList.remove('active');
+            currentDelivery = null;
+        }
+
+        function acceptDelivery(orderId) {
+            if (!currentDriver || !isOnline) {
+                showNotification('Please go online first to accept deliveries', 'warning');
+                return;
+            }
+            
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const orderIndex = orders.findIndex(o => o.id === orderId);
+            
+            if (orderIndex !== -1) {
+                // Check if order is still available
+                if (orders[orderIndex].driverAssigned) {
+                    showNotification('This delivery has already been accepted by another driver', 'warning');
+                    return;
+                }
+                
+                // Assign driver to order
+                orders[orderIndex].driverAssigned = currentDriver.id;
+                orders[orderIndex].orderStatus = 'delivering';
+                orders[orderIndex].deliveryStartedAt = new Date().toISOString();
+                orders[orderIndex].updatedAt = new Date().toISOString();
+                
+                // Update driver's current delivery
+                currentDriver.currentDelivery = orderId;
+                localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                
+                // Update in drivers list
+                const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+                const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+                if (driverIndex !== -1) {
+                    drivers[driverIndex].currentDelivery = orderId;
+                    localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+                }
+                
+                localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+                
+                showNotification(`✅ Delivery ${orderId} accepted! Start delivering to ${orders[orderIndex].studentName}.`, 'success');
+                
+                // Close modal if open
+                closeDeliveryDetails();
+                
+                // Refresh displays
+                loadDashboardStats();
+                loadReadyOrders();
+                loadMyActiveDeliveries();
+                loadAllDeliveryOrders();
+                
+                // Open delivery tracking
+                openDeliveryTracking(orderId);
+            }
+        }
+
+        // NEW: Open delivery tracking with Uber-style features
+        function openDeliveryTracking(orderId) {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const order = orders.find(o => o.id === orderId);
+            
+            if (order && order.driverAssigned === currentDriver?.id) {
+                currentDelivery = order;
+                
+                // Calculate ETA
+                calculateETA(order);
+                
+                document.getElementById('deliveryTrackingContent').innerHTML = `
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <div style="font-size: 48px; color: var(--primary); margin-bottom: 10px;">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <h3 style="margin-bottom: 5px;">Live Delivery Tracking</h3>
+                        <p>Order ${order.id} • ${order.studentName}</p>
+                    </div>
+                    
+                    <div class="tracking-steps">
+                        <div class="tracking-step ${order.orderStatus === 'collected' ? 'active' : 'completed'}">
+                            <div class="step-icon">
+                                <i class="fas fa-box"></i>
+                            </div>
+                            <h4>Collected</h4>
+                        </div>
+                        
+                        <div class="tracking-step ${order.orderStatus === 'delivering' ? 'active' : ''}">
+                            <div class="step-icon">
+                                <i class="fas fa-truck"></i>
+                            </div>
+                            <h4>On the Way</h4>
+                        </div>
+                        
+                        <div class="tracking-step">
+                            <div class="step-icon">
+                                <i class="fas fa-home"></i>
+                            </div>
+                            <h4>Delivered</h4>
+                        </div>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                        <h4><i class="fas fa-info-circle"></i> Delivery Information</h4>
+                        <div class="detail-row">
+                            <span><strong>Student:</strong></span>
+                            <span>${order.studentName}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span><strong>Phone:</strong></span>
+                            <span>${order.studentPhone}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span><strong>Started:</strong></span>
+                            <span>${new Date(order.deliveryStartedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                        </div>
+                    </div>
+                    
+                    <div style="background: #f0fff4; padding: 15px; border-radius: 10px; margin: 20px 0;">
+                        <h4><i class="fas fa-money-bill-wave"></i> Earnings</h4>
+                        <p>You will earn <strong>R15.00</strong> for this delivery${order.urgent ? ' plus <strong>R10.00</strong> urgent bonus' : ''}.</p>
+                        <p><strong>Total: R${order.urgent ? '25.00' : '15.00'}</strong></p>
+                    </div>
+                `;
+                
+                // Update student address section
+                updateStudentAddressSection(order);
+                
+                document.getElementById('deliveryTrackingModal').classList.add('active');
+                
+                // Initialize tracking map
+                setTimeout(() => {
+                    initLiveTracking(order);
+                }, 100);
+            }
+        }
+
+        // NEW: Calculate ETA
+        function calculateETA(order) {
+            if (!currentLocation || !order.location) {
+                currentETA = null;
+                return null;
+            }
+            
+            const distance = calculateDistance(
+                currentLocation.lat, currentLocation.lng,
+                order.location.lat, order.location.lng
+            );
+            
+            // Average speed: 30 km/h in urban areas
+            const averageSpeed = 30; // km/h
+            const timeInHours = distance / averageSpeed;
+            const timeInMinutes = Math.ceil(timeInHours * 60);
+            
+            // Add buffer for traffic
+            const finalETA = Math.max(5, timeInMinutes + 5); // Minimum 5 minutes
+            
+            currentETA = {
+                minutes: finalETA,
+                distance: distance,
+                estimatedArrival: new Date(Date.now() + finalETA * 60000)
+            };
+            
+            // Update ETA display
+            if (document.getElementById('etaTime')) {
+                document.getElementById('etaTime').textContent = finalETA + ' min';
+                document.getElementById('etaDistance').textContent = distance.toFixed(1) + ' km away';
+            }
+            
+            return currentETA;
+        }
+
+        // NEW: Initialize live tracking map
+        function initLiveTracking(order) {
+            if (!document.getElementById('liveTrackingMap')) return;
+            
+            if (liveTrackingMap) {
+                liveTrackingMap.remove();
+            }
+            
+            // Use driver location or default to Turfloop
+            const startCoords = currentLocation || { lat: -23.885, lng: 29.717 };
+            const studentCoords = order.location || { lat: -23.883, lng: 29.715 };
+            
+            liveTrackingMap = L.map('liveTrackingMap').setView(startCoords, 14);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(liveTrackingMap);
+            
+            // Add driver marker
+            driverTrackingMarker = L.marker([startCoords.lat, startCoords.lng], {
+                icon: L.divIcon({
+                    className: 'driver-live-marker',
+                    html: '<div style="background: var(--primary); color: white; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid white; box-shadow: 0 0 15px rgba(0,0,0,0.3);"><i class="fas fa-truck"></i></div>',
+                    iconSize: [45, 45],
+                    iconAnchor: [22, 45]
+                })
+            }).addTo(liveTrackingMap);
+            
+            driverTrackingMarker.bindPopup("<b>Your Location</b><br>Driver: " + currentDriver.name);
+            
+            // Add student marker
+            studentTrackingMarker = L.marker([studentCoords.lat, studentCoords.lng], {
+                icon: L.divIcon({
+                    className: 'student-marker',
+                    html: '<div style="background: #ff6b35; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.3);"><i class="fas fa-home"></i></div>',
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 40]
+                })
+            }).addTo(liveTrackingMap);
+            
+            studentTrackingMarker.bindPopup("<b>Student Location</b><br>" + order.studentName);
+            
+            // Draw route
+            if (liveRoutingControl) {
+                liveTrackingMap.removeControl(liveRoutingControl);
+            }
+            
+            liveRoutingControl = L.Routing.control({
+                waypoints: [
+                    L.latLng(startCoords.lat, startCoords.lng),
+                    L.latLng(studentCoords.lat, studentCoords.lng)
+                ],
+                routeWhileDragging: false,
+                showAlternatives: false,
+                lineOptions: {
+                    styles: [{color: 'var(--primary)', weight: 5, opacity: 0.7}]
+                },
+                createMarker: function() { return null; } // Don't create default markers
+            }).addTo(liveTrackingMap);
+            
+            // Fit bounds to show both points
+            const bounds = L.latLngBounds([
+                [startCoords.lat, startCoords.lng],
+                [studentCoords.lat, studentCoords.lng]
+            ]);
+            liveTrackingMap.fitBounds(bounds, {padding: [50, 50]});
+            
+            // Start tracking updates
+            startTrackingUpdates();
+        }
+
+        // NEW: Start real-time tracking updates
+        function startTrackingUpdates() {
+            if (trackingInterval) {
+                clearInterval(trackingInterval);
+            }
+            
+            trackingInterval = setInterval(() => {
+                if (currentDelivery && currentLocation && driverTrackingMarker) {
+                    // Update driver marker position
+                    driverTrackingMarker.setLatLng([currentLocation.lat, currentLocation.lng]);
+                    
+                    // Update route
+                    if (liveRoutingControl && currentDelivery.location) {
+                        liveRoutingControl.setWaypoints([
+                            L.latLng(currentLocation.lat, currentLocation.lng),
+                            L.latLng(currentDelivery.location.lat, currentDelivery.location.lng)
+                        ]);
+                    }
+                    
+                    // Update ETA
+                    calculateETA(currentDelivery);
+                    
+                    // Simulate student tracking updates
+                    simulateStudentTracking(currentDelivery.id);
+                }
+            }, 5000); // Update every 5 seconds
+        }
+
+        // NEW: Update student address section
+        function updateStudentAddressSection(order) {
+            const addressSection = document.getElementById('studentAddressSection');
+            const addressText = document.getElementById('studentAddressText');
+            
+            if (addressSection && addressText) {
+                addressText.textContent = order.studentAddress || 'Address not specified. Please ask student for address.';
+            }
+        }
+
+        // NEW: Get directions to student
+        function getDirections() {
+            if (!currentDelivery || !currentDelivery.location) {
+                showNotification('Student location not available', 'warning');
+                return;
+            }
+            
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${currentDelivery.location.lat},${currentDelivery.location.lng}&travelmode=driving`;
+            window.open(url, '_blank');
+        }
+
+        // NEW: Share tracking with student
+        function shareTrackingWithStudent() {
+            if (!currentDelivery) return;
+            
+            // Generate tracking URL
+      const trackingUrl = `${window.location.origin}/ghetto-market/track.html?order=${currentDelivery.id}`;
+
+            document.getElementById('trackingLinkText').textContent = trackingUrl;
+            
+            document.getElementById('trackingLinkModal').classList.add('active');
+        }
+
+        // NEW: Call student from tracking
+        function callStudentFromTracking() {
+            if (!currentDelivery) return;
+            
+            window.location.href = `tel:${currentDelivery.studentPhone}`;
+        }
+
+        // NEW: Send ETA update to student
+        function sendETAUpdateToStudent() {
+            if (!currentETA || !currentDelivery) return;
+            
+            // In a real app, this would send a notification to the student
+            showNotification(`ETA of ${currentETA.minutes} minutes sent to ${currentDelivery.studentName}`, 'success');
+            
+            // Simulate updating order with ETA
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const orderIndex = orders.findIndex(o => o.id === currentDelivery.id);
+            if (orderIndex !== -1) {
+                orders[orderIndex].etaSent = new Date().toISOString();
+                orders[orderIndex].etaMinutes = currentETA.minutes;
+                localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+            }
+        }
+
+        // NEW: Copy tracking link
+        function copyTrackingLink() {
+            const linkText = document.getElementById('trackingLinkText').textContent;
+            navigator.clipboard.writeText(linkText).then(function() {
+                showNotification('Tracking link copied to clipboard!', 'success');
+            });
+        }
+
+        // NEW: Close tracking link modal
+        function closeTrackingLinkModal() {
+            document.getElementById('trackingLinkModal').classList.remove('active');
+        }
+
+        // NEW: Refresh tracking
+        function refreshTracking() {
+            if (currentDelivery) {
+                useMyLocation(); // Update driver location
+                setTimeout(() => {
+                    if (liveTrackingMap) {
+                        liveTrackingMap.invalidateSize();
+                    }
+                }, 500);
+            }
+        }
+
+        // NEW: Simulate student tracking updates
+        function simulateStudentTracking(orderId) {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const order = orders.find(o => o.id === orderId);
+            
+            if (order && currentDriver && currentDriver.currentLocation) {
+                // Store driver location updates for student tracking
+                if (!order.trackingUpdates) {
+                    order.trackingUpdates = [];
+                }
+                
+                order.trackingUpdates.push({
+                    lat: currentDriver.currentLocation.lat,
+                    lng: currentDriver.currentLocation.lng,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Keep only last 10 updates
+                if (order.trackingUpdates.length > 10) {
+                    order.trackingUpdates = order.trackingUpdates.slice(-10);
+                }
+                
+                // Update order
+                const orderIndex = orders.findIndex(o => o.id === orderId);
+                if (orderIndex !== -1) {
+                    orders[orderIndex] = order;
+                    localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+                }
+            }
+        }
+
+        // MODIFIED: Close delivery tracking
+        function closeDeliveryTracking() {
+            if (trackingInterval) {
+                clearInterval(trackingInterval);
+                trackingInterval = null;
+            }
+            
+            if (liveTrackingMap) {
+                liveTrackingMap.remove();
+                liveTrackingMap = null;
+            }
+            
+            document.getElementById('deliveryTrackingModal').classList.remove('active');
+            currentDelivery = null;
+            currentETA = null;
+        }
+
+        function markAsDelivered() {
+            if (!currentDelivery) return;
+            
+            // Get delivery notes
+            const notes = document.getElementById('deliveryNotes') ? document.getElementById('deliveryNotes').value : '';
+            
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            const orderIndex = orders.findIndex(o => o.id === currentDelivery.id);
+            
+            if (orderIndex !== -1) {
+                // Update order status
+                orders[orderIndex].orderStatus = 'delivered';
+                orders[orderIndex].deliveredAt = new Date().toISOString();
+                orders[orderIndex].updatedAt = new Date().toISOString();
+                orders[orderIndex].deliveryNotes = notes;
+                
+                // Calculate driver earnings (R15 base + R10 urgent bonus)
+                const driverEarnings = orders[orderIndex].urgent ? 25 : 15;
+                
+                // Update driver earnings
+                if (currentDriver) {
+                    currentDriver.earnings = (currentDriver.earnings || 0) + driverEarnings;
+                    currentDriver.completedDeliveries = (currentDriver.completedDeliveries || 0) + 1;
+                    currentDriver.currentDelivery = null;
+                    localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                    
+                    // Update in drivers list
+                    const drivers = JSON.parse(localStorage.getItem('ghettoMarketDrivers') || '[]');
+                    const driverIndex = drivers.findIndex(d => d.id === currentDriver.id);
+                    if (driverIndex !== -1) {
+                        drivers[driverIndex].earnings = currentDriver.earnings;
+                        drivers[driverIndex].completedDeliveries = currentDriver.completedDeliveries;
+                        drivers[driverIndex].currentDelivery = null;
+                        localStorage.setItem('ghettoMarketDrivers', JSON.stringify(drivers));
+                    }
+                }
+                
+                localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+                
+                showNotification(`✅ Delivery completed! You earned R${driverEarnings}.00`, 'success');
+                closeDeliveryTracking();
+                
+                // Refresh displays
+                loadDashboardStats();
+                loadReadyOrders();
+                loadMyActiveDeliveries();
+                loadAllDeliveryOrders();
+            }
+        }
+
+        // Earnings functions
+        function loadEarnings() {
+            const period = document.getElementById('earningPeriod').value;
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            
+            // Filter orders by driver and period
+            let filteredOrders = orders.filter(o => o.driverAssigned === currentDriver?.id && o.orderStatus === 'delivered');
+            
+            if (period === 'today') {
+                const today = new Date().toDateString();
+                filteredOrders = filteredOrders.filter(o => new Date(o.deliveredAt).toDateString() === today);
+            } else if (period === 'week') {
+                const weekAgo = new Date();
+                weekAgo.setDate(weekAgo.getDate() - 7);
+                filteredOrders = filteredOrders.filter(o => new Date(o.deliveredAt) >= weekAgo);
+            } else if (period === 'month') {
+                const monthAgo = new Date();
+                monthAgo.setMonth(monthAgo.getMonth() - 1);
+                filteredOrders = filteredOrders.filter(o => new Date(o.deliveredAt) >= monthAgo);
+            }
+            
+            // Calculate earnings
+            let totalEarnings = 0;
+            let urgentCount = 0;
+            filteredOrders.forEach(order => {
+                totalEarnings += 15; // Base delivery fee
+                if (order.urgent) {
+                    totalEarnings += 10; // Urgent bonus
+                    urgentCount++;
+                }
+            });
+            
+            const avgEarning = filteredOrders.length > 0 ? totalEarnings / filteredOrders.length : 0;
+            
+            // Update UI
+            document.getElementById('totalEarnings').textContent = totalEarnings.toFixed(2);
+            document.getElementById('completedDeliveries').textContent = filteredOrders.length;
+            document.getElementById('avgEarning').textContent = avgEarning.toFixed(2);
+            
+            // Update earnings table
+            const tableBody = document.getElementById('earningsTable');
+            tableBody.innerHTML = '';
+            
+            filteredOrders.forEach(order => {
+                const baseEarning = 15;
+                const urgentBonus = order.urgent ? 10 : 0;
+                const totalEarning = baseEarning + urgentBonus;
+                
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid #eee';
+                row.innerHTML = `
+                    <td style="padding: 15px;">${order.id}</td>
+                    <td style="padding: 15px;">${new Date(order.deliveredAt).toLocaleDateString()}</td>
+                    <td style="padding: 15px;">${order.studentName}</td>
+                    <td style="padding: 15px;">R${baseEarning}.00</td>
+                    <td style="padding: 15px;">${urgentBonus > 0 ? `R${urgentBonus}.00` : '-'}</td>
+                    <td style="padding: 15px; font-weight: bold;">R${totalEarning}.00</td>
+                `;
+                tableBody.appendChild(row);
+            });
+            
+            // Add summary row
+            if (filteredOrders.length > 0) {
+                const summaryRow = document.createElement('tr');
+                summaryRow.style.background = 'var(--light)';
+                summaryRow.style.fontWeight = 'bold';
+                summaryRow.innerHTML = `
+                    <td style="padding: 15px;" colspan="3">TOTAL (${filteredOrders.length} deliveries)</td>
+                    <td style="padding: 15px;">R${(15 * filteredOrders.length).toFixed(2)}</td>
+                    <td style="padding: 15px;">R${(10 * urgentCount).toFixed(2)}</td>
+                    <td style="padding: 15px;">R${totalEarnings.toFixed(2)}</td>
+                `;
+                tableBody.appendChild(summaryRow);
+            } else {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="padding: 40px; text-align: center; color: var(--gray);">
+                            No earnings recorded for this period
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Auto-refresh
+        function startAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            autoRefreshInterval = setInterval(() => {
+                if (currentDriver && currentDriver.status === 'online') {
+                    loadDashboardStats();
+                    loadReadyOrders();
+                    loadMyActiveDeliveries();
+                    
+                    // Update location every 30 seconds
+                    if (Date.now() - (currentDriver.lastLocationUpdate || 0) > 30000) {
+                        useMyLocation();
+                        currentDriver.lastLocationUpdate = Date.now();
+                        localStorage.setItem('ghettoMarketDriver', JSON.stringify(currentDriver));
+                    }
+                }
+            }, 10000); // Refresh every 10 seconds
+        }
+
+        function showNotification(message, type = '') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notification.className = `notification ${type}`;
+            notificationText.textContent = message;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+
+        // Debug function
+        function debugOrders() {
+            const orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            console.log('=== ALL ORDERS ===');
+            orders.forEach(order => {
+                console.log(`ID: ${order.id}, Status: ${order.orderStatus}, Driver: ${order.driverAssigned || 'None'}, Collected: ${order.orderStatus === 'collected'}`);
+            });
+            
+            const readyOrders = orders.filter(o => o.orderStatus === 'collected' && !o.driverAssigned);
+            console.log(`=== READY FOR DELIVERY (${readyOrders.length}) ===`);
+            readyOrders.forEach(order => {
+                console.log(`ID: ${order.id}, Student: ${order.studentName}, Location: ${order.location ? 'Yes' : 'No'}`);
+            });
+            
+            showNotification(`Found ${readyOrders.length} orders ready for delivery`, 'success');
+            loadReadyOrders();
+        }
+
+        // Create test order for delivery
+        function createTestDeliveryOrder() {
+            const testOrder = {
+                id: 'DELTEST' + Date.now().toString().slice(-4),
+                studentId: 'STU1001',
+                studentName: 'Test Student',
+                studentNumber: 'UL202400001',
+                studentPhone: '076 000 0000',
+                studentEmail: 'test@ul.ac.za',
+                studentAddress: 'Main Residences, University of Limpopo',
+                store: 'Shoprite',
+                items: [
+                    { 
+                        name: 'Test Bread', 
+                        description: 'White bread', 
+                        price: 25,
+                        quantity: 1,
+                        picture: null
+                    },
+                    {
+                        name: 'Milk 2L',
+                        description: 'Full cream milk',
+                        price: 35,
+                        quantity: 2,
+                        picture: null
+                    }
+                ],
+                attachments: [],
+                urgent: true,
+                deliveryFee: 50,
+                paymentMethod: 'eft',
+                paymentStatus: 'paid',
+                orderStatus: 'collected', // Ready for delivery
+                assignedShopper: 'SH1001',
+                driverAssigned: null, // Not assigned to driver yet
+                total: 50,
+                totalPrice: 145,
+                receipt: null,
+                paymentProof: null,
+                shopperNotes: 'Handle with care',
+                paymentReference: 'GM' + Date.now().toString().slice(-6),
+                location: { lat: -23.883, lng: 29.715 },
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                paymentSentNotification: true,
+                paymentConfirmedByShopper: true,
+                shopperEarnings: 15,
+                collectedAt: new Date().toISOString()
+            };
+            
+            let orders = JSON.parse(localStorage.getItem('ghettoMarketOrders') || '[]');
+            orders.unshift(testOrder);
+            localStorage.setItem('ghettoMarketOrders', JSON.stringify(orders));
+            
+            showNotification('Test delivery order created! Check ready orders.', 'success');
+            console.log('Test delivery order created:', testOrder);
+            loadDashboardStats();
+            loadReadyOrders();
+        }
+    </script>
+</body>
+</html>
